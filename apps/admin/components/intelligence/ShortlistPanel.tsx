@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/client";
 import { FoundStoresTable, type ShownStore } from "./FoundStoresTable";
 import { selectClass } from "./ui";
-import { AiBadge, Spark } from "./aiStyle";
+import { AiBadge } from "./aiStyle";
 
 /** The shortlist: stores you starred, with everything known about each, a private note, and one click to check them. */
 export function ShortlistPanel({ stores }: { stores: ShownStore[] }) {
@@ -39,7 +39,6 @@ export function ShortlistPanel({ stores }: { stores: ShownStore[] }) {
   if (stores.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-14 text-center">
-        <Spark className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
         <p className="text-base font-semibold text-text">Your shortlist is empty</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-text-muted">
           Tap the ☆ star on any store — in{" "}

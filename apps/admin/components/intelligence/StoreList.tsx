@@ -8,7 +8,7 @@ import { ArchiveButton } from "./ArchiveButton";
 import { ShortlistButton } from "./ShortlistButton";
 import { Pill, VerdictPill, VERDICT_META, formatMoney, inputClass, scoreTone, selectClass, timeAgo, toneClasses } from "./ui";
 import type { StoreRow } from "@/lib/intelligence/rows";
-import { ScoreRing, Spark } from "./aiStyle";
+import { ScoreRing } from "./aiStyle";
 
 const BOTTOM_RANK = { good: 0, warn: 1, muted: 2, bad: 3 } as const;
 const VERDICT_RANK = { good: 0, caution: 1, insufficient: 2, risky: 3 } as const;
@@ -75,8 +75,8 @@ export function StoreList({ rows, tab }: { rows: StoreRow[]; tab: "checked" | "a
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-2xl bg-gradient-to-r from-emerald-400/50 via-cyan-400/40 to-indigo-400/50 p-px shadow-[0_8px_24px_-14px_rgba(6,18,14,0.35)]">
-      <div className="flex flex-col gap-2 rounded-[15px] bg-white p-3 lg:flex-row lg:items-center">
+      <div>
+      <div className="flex flex-col gap-2 rounded-2xl border border-border bg-white p-3 shadow-[0_1px_2px_rgba(16,24,20,0.04)] lg:flex-row lg:items-center">
         <div className="relative min-w-0 flex-1">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true">
             <circle cx="9" cy="9" r="5.5" />
@@ -97,9 +97,7 @@ export function StoreList({ rows, tab }: { rows: StoreRow[]; tab: "checked" | "a
         <p className="flex items-center gap-2 text-sm text-text-muted">
           <span className="font-semibold text-text">{filtering ? `${shown.length} of ${rows.length} stores` : `${rows.length} ${rows.length === 1 ? "store" : "stores"}`}</span>
           {sort === "best" ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-50 to-cyan-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
-              <Spark className="h-3 w-3" /> AI-ranked: best to promote first
-            </span>
+            <span className="text-xs">· ranked by AI, best to promote first</span>
           ) : null}
         </p>
         {filtering && (
@@ -111,24 +109,22 @@ export function StoreList({ rows, tab }: { rows: StoreRow[]; tab: "checked" | "a
 
       {shown.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-12 text-center">
-          <Spark className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
           <p className="text-base font-semibold text-text">No stores match</p>
           <p className="mt-1 text-sm text-text-muted">Try a different search or clear the filters.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04),0_12px_32px_-16px_rgba(6,18,14,0.25)]">
-          <div className={`relative hidden gap-5 bg-[#06120e] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 md:grid ${ROW_GRID}`}>
-            <span aria-hidden="true" className="ai-shimmer absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/80 to-transparent" />
+        <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+          <div className={`hidden items-center gap-5 border-b border-border bg-surface/70 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted md:grid ${ROW_GRID}`}>
             <span>Store</span>
-            <span className="flex items-center gap-1"><Spark className="h-3 w-3 text-emerald-300" />Trust</span>
-            <span>AI bottom line</span>
+            <span>Trust</span>
+            <span>AI verdict</span>
             <span>Commission</span>
             <span>Top product</span>
             <span />
           </div>
           <ul className="divide-y divide-border">
-            {shown.map((r, i) => (
-              <Row key={r.id} r={r} tab={tab} index={i} />
+            {shown.map((r) => (
+              <Row key={r.id} r={r} tab={tab} />
             ))}
           </ul>
         </div>
@@ -137,11 +133,10 @@ export function StoreList({ rows, tab }: { rows: StoreRow[]; tab: "checked" | "a
   );
 }
 
-function Row({ r, tab, index }: { r: StoreRow; tab: string; index: number }) {
+function Row({ r, tab }: { r: StoreRow; tab: string }) {
   return (
-    <li className="ai-rise group/row relative" style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}>
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-emerald-400 via-cyan-400 to-indigo-400 opacity-0 transition-opacity group-hover/row:opacity-100" />
-      <Link href={`/intelligence/${r.id}`} className={`group grid gap-3 px-5 py-4 transition-colors hover:bg-gradient-to-r hover:from-emerald-50/70 hover:to-transparent md:items-center md:gap-5 ${ROW_GRID}`}>
+    <li className="relative">
+      <Link href={`/intelligence/${r.id}`} className={`group grid gap-3 px-5 py-4 transition-colors hover:bg-surface/60 md:items-center md:gap-5 ${ROW_GRID}`}>
         <div className="flex min-w-0 items-center gap-3">
           <StoreLogo src={r.logo} domain={r.domain} name={r.name} size="sm" />
           <div className="min-w-0">
@@ -166,19 +161,11 @@ function Row({ r, tab, index }: { r: StoreRow; tab: string; index: number }) {
 
         <div className="min-w-0">
           {r.bottom ? (
-            <>
-              <span className="mb-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-text-muted">
-                <Spark className="h-2.5 w-2.5 text-emerald-500" /> AI verdict
-              </span>
-              <p className={`line-clamp-2 text-sm font-semibold leading-snug ${toneClasses[r.bottom.tone].text}`} title={r.bottom.detail}>
-                {r.bottom.title}
-              </p>
-            </>
+            <p className={`line-clamp-2 text-sm font-semibold leading-snug ${toneClasses[r.bottom.tone].text}`} title={r.bottom.detail}>
+              {r.bottom.title}
+            </p>
           ) : (
-            <span className="inline-flex items-center gap-2 text-sm text-text-muted">
-              <span className="ai-pulse h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-              AI research in progress…
-            </span>
+            <span className="text-sm text-text-muted">AI research in progress…</span>
           )}
         </div>
 

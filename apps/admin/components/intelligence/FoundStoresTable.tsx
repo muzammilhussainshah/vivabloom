@@ -6,7 +6,7 @@ import type { DiscoveredStore } from "@/lib/intelligence/discover";
 import { Pill, VerdictPill, formatMoney, hostAndPath } from "./ui";
 import { StoreLogo } from "./StoreLogo";
 import { ShortlistButton } from "./ShortlistButton";
-import { AI_ROW_HOVER, AI_TABLE, AI_TABLE_HEADER, AiHeaderLine, AiRowAccent, ScoreRing, Spark } from "./aiStyle";
+import { AI_ROW_HOVER, AI_TABLE, AI_TABLE_HEADER, AiHeaderLine, AiRowAccent, ScoreRing } from "./aiStyle";
 
 /** The admin's own note on a shortlisted store; saved when the field loses focus. */
 function MemoField({ name, domain, initial }: { name: string; domain: string | null; initial: string }) {
@@ -87,20 +87,20 @@ export function FoundStoresTable({
         <AiHeaderLine />
         <span />
         <span>Store</span>
-        <span className="flex items-center gap-1"><Spark className="h-3 w-3 text-emerald-300" />AI opportunity</span>
+        <span>AI opportunity</span>
         <span>Network · Commission</span>
         <span>Popularity</span>
         <span>Their ad rules</span>
         <span />
       </div>
       <ul className="divide-y divide-border">
-        {stores.map((s, index) => {
+        {stores.map((s) => {
           const key = s.domain ?? s.name;
           const isOpen = expanded.includes(key);
           const w = s.warning;
           const lost = s.yours && s.yours.lostCents > 0;
           return (
-            <li key={key} className={`ai-rise group/row relative ${isOpen ? "bg-emerald-50/40" : ""}`} style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}>
+            <li key={key} className={`relative ${isOpen ? "bg-surface/50" : ""}`}>
               <AiRowAccent />
               <div className={`grid items-center gap-x-4 gap-y-2 px-4 py-3.5 ${AI_ROW_HOVER} ${FIND_GRID}`}>
                 <div className="hidden md:block">

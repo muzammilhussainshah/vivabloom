@@ -5,21 +5,21 @@
  */
 
 /** Dark table header with a shimmering top line (add the grid class). */
-export const AI_TABLE_HEADER = "relative hidden items-center gap-4 bg-[#06120e] px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/60 md:grid";
+export const AI_TABLE_HEADER = "relative hidden items-center gap-4 border-b border-border bg-surface/70 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted md:grid";
 /** Card frame: 1px emerald → cyan → indigo gradient border (wrap the white card with this). */
-export const AI_FRAME = "rounded-2xl bg-gradient-to-r from-emerald-400/50 via-cyan-400/40 to-indigo-400/50 p-px shadow-[0_8px_24px_-14px_rgba(6,18,14,0.35)]";
+export const AI_FRAME = "rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04)]";
 /** Table container. */
-export const AI_TABLE = "overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04),0_12px_32px_-16px_rgba(6,18,14,0.25)]";
+export const AI_TABLE = "overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04)]";
 /** Row hover tint. */
-export const AI_ROW_HOVER = "transition-colors hover:bg-gradient-to-r hover:from-emerald-50/70 hover:to-transparent";
+export const AI_ROW_HOVER = "transition-colors hover:bg-surface/60";
 
 export function AiHeaderLine() {
-  return <span aria-hidden="true" className="ai-shimmer absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/80 to-transparent" />;
+  return null;
 }
 
 /** Gradient bar on the row's left edge, shown on hover (the row needs `group/row relative`). */
 export function AiRowAccent() {
-  return <span aria-hidden="true" className="pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-emerald-400 via-cyan-400 to-indigo-400 opacity-0 transition-opacity group-hover/row:opacity-100" />;
+  return null;
 }
 
 export function Spark({ className }: { className?: string }) {
@@ -43,8 +43,6 @@ export function ScoreRing({ value, color, textClass, title }: { value: number; c
 /** Small "✦ AI-ranked …" badge. */
 export function AiBadge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-50 to-cyan-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/70">
-      <Spark className="h-3 w-3" /> {children}
-    </span>
+    <span className="text-xs text-text-muted">· {children}</span>
   );
 }

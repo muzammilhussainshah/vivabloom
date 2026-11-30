@@ -183,7 +183,23 @@ body {
 .ai-rise {
   animation: ai-rise 0.45s ease-out both;
 }
+/* A light sweep across a button on hover. */
+.ai-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.ai-sheen:hover::after {
+  transform: translateX(120%) skewX(-20deg);
+}
 @media (prefers-reduced-motion: reduce) {
+  .ai-sheen::after {
+    display: none;
+  }
   .ai-rise,
   .ai-aurora,
   .ai-aurora-alt,

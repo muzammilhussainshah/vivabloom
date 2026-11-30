@@ -40,10 +40,7 @@ export function CheckForm({ initialQuery, tone = "light" }: { initialQuery?: str
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-2.5">
       <div className="relative">
-        {tone === "dark" ? (
-          <div aria-hidden="true" className="ai-shimmer pointer-events-none absolute -inset-[3px] rounded-[20px] bg-gradient-to-r from-emerald-400/70 via-cyan-400/70 via-50% to-indigo-400/70 opacity-90 blur-[5px]" />
-        ) : null}
-      <div className="relative flex flex-col gap-2 rounded-2xl border border-border bg-white p-2 shadow-[0_1px_2px_rgba(16,24,20,0.05),0_8px_24px_-12px_rgba(16,24,20,0.12)] transition-shadow focus-within:border-brand-primary/50 focus-within:ring-4 focus-within:ring-brand-primary/10 md:flex-row md:items-center md:gap-0">
+      <div className={`relative flex flex-col gap-2 rounded-2xl border border-border bg-white p-2 ${tone === "dark" ? "shadow-[0_8px_24px_-12px_rgba(0,0,0,0.4)]" : "shadow-[0_1px_2px_rgba(16,24,20,0.05),0_8px_24px_-12px_rgba(16,24,20,0.12)]"} transition-shadow focus-within:border-brand-primary/50 focus-within:ring-4 focus-within:ring-brand-primary/10 md:flex-row md:items-center md:gap-0`}>
         <label className="relative flex min-w-0 flex-1 items-center">
           <span className="sr-only">Store link or brand name</span>
           <SearchIcon className="pointer-events-none absolute left-3.5 h-5 w-5 text-text-muted" />
@@ -52,7 +49,7 @@ export function CheckForm({ initialQuery, tone = "light" }: { initialQuery?: str
             defaultValue={initialQuery}
             autoFocus
             autoComplete="off"
-            placeholder="Paste a store link or type a brand — e.g. kittyspout.com"
+            placeholder={tone === "dark" ? "Store link or brand, e.g. kittyspout.com" : "Paste a store link or type a brand — e.g. kittyspout.com"}
             className="h-12 w-full rounded-xl border-0 bg-transparent pl-11 pr-3 text-[15px] text-text placeholder:text-text-muted/70 focus:outline-none focus:ring-0"
             style={{ boxShadow: "none" }}
             disabled={busy}
@@ -77,7 +74,7 @@ export function CheckForm({ initialQuery, tone = "light" }: { initialQuery?: str
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 md:px-6 text-[15px] font-semibold text-white shadow-sm shadow-brand-primary/30 transition-colors hover:bg-brand-primary-hover disabled:opacity-70"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 overflow-hidden rounded-xl bg-brand-primary px-4 md:px-6 text-[15px] font-semibold text-white shadow-sm shadow-brand-primary/30 transition-colors hover:bg-brand-primary-hover disabled:opacity-70"
           >
             {busy ? (
               <>
@@ -106,3 +103,4 @@ export function CheckForm({ initialQuery, tone = "light" }: { initialQuery?: str
     </form>
   );
 }
+
