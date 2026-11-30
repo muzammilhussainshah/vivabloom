@@ -52,7 +52,7 @@ export interface StoreAdvertiser {
   /** The store's own account (name matches the brand). */
   likelyStore: boolean;
   /** Up to 4 example ads, newest first. */
-  samples: { creativeId: string; imageUrl: string | null; firstShown: string; lastShown: string; url: string }[];
+  samples: { creativeId: string; imageUrl: string | null; firstShown: string; lastShown: string; url: string; headline?: string | null }[];
   /** Total ads across everything they advertise, e.g. "3,000–4,000". */
   totalAdsLabel: string | null;
 }
@@ -75,8 +75,16 @@ export interface AdvertiserProfileData {
   adsLoaded: number;
   firstShown: string | null;
   lastShown: string | null;
-  /** Websites/brands found in their text ads, most ads first. */
+  /** Text ads whose script could be read (domains/brands come only from these). */
+  textAdsRead?: number;
+  /** Websites their text ads link to, most ads first. */
   domains: { domain: string; ads: number; firstShown: string; lastShown: string }[];
+  /** Stores/brands named in their ad headlines ("35% Off Polymaker Discounts" -> Polymaker). Absent on profiles saved before this existed. */
+  brands?: { brand: string; ads: number; firstShown: string; lastShown: string; headline: string; domain: string | null }[];
+  /** Every ad read so far, by creative id (text ads on load, picture ads via AI). */
+  reads?: Record<string, AdRead>;
+  /** Their picture-only ads (newest first); the ones not in `reads` are still unread. */
+  imageAds?: { creativeId: string; imageUrl: string; firstShown: string; lastShown: string }[];
   /** Other accounts registered under the exact same name. */
   otherAccounts: { id: string; totalAdsLabel: string | null }[];
   samples: StoreAdvertiser["samples"];
@@ -238,45 +246,157 @@ export async function fetchStoreAdvertisers(opts: { domain: string; brand: strin
 const BIDI = /[⁦-⁩]/g;
 const DOMAIN_RE = /^(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})$/i;
 
-/**
- * The display domain of a text ad, read from the script Google uses to draw
- * it (it wraps the domain in Unicode direction marks). Null for image/video
- * ads or when the script can't be read.
- */
-export function displayDomainFromScript(script: string): string | null {
-  const text = script
+function decodeScript(script: string): string {
+  return script
     .replace(/\\x([0-9a-f]{2})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
-    .replace(/\\u([0-9a-f]{4})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
-  for (const m of text.matchAll(/⁦([^⁩<>]{3,80})⁩/g)) {
-    const v = m[1]!.replace(BIDI, "").replace(/\\+$/, "").trim().toLowerCase();
-    const d = DOMAIN_RE.exec(v);
-    if (d) return d[1]!.replace(/^www\./, "");
+    .replace(/\\u([0-9a-f]{4})/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\+/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"');
+}
+
+/**
+ * What a text ad says, read from the script Google uses to draw it: the
+ * display domain and its text lines (headline first, then descriptions and
+ * extensions). Empty for image/video ads.
+ */
+export function readTextAd(script: string): { domain: string | null; texts: string[] } {
+  const text = decodeScript(script);
+  let domain: string | null = null;
+  const texts: string[] = [];
+  const add = (raw: string) => {
+    const v = raw.replace(BIDI, "").replace(/\s+/g, " ").trim();
+    if (!v || texts.includes(v)) return;
+    const d = DOMAIN_RE.exec(v.toLowerCase().replace(/\/$/, ""));
+    if (d) {
+      domain ??= d[1]!.replace(/^www\./, "");
+      return;
+    }
+    const urlish = /^(https?:\/\/|www\.)/i.test(v) || (/\//.test(v) && !/ /.test(v));
+    if (!urlish && /[a-z]{2}/i.test(v) && !/[{};=]|function|window|Rendering Service/.test(v)) texts.push(v);
+  };
+  for (const m of text.matchAll(/>([^<>]{3,220})</g)) add(m[1]!);
+  for (const m of text.matchAll(/⁦([^⁩<>]{2,220})⁩/g)) add(m[1]!);
+  return { domain, texts };
+}
+
+/** The display domain of a text ad (see readTextAd). */
+export function displayDomainFromScript(script: string): string | null {
+  return readTextAd(script).domain;
+}
+
+const OFFER_WORDS = "promo codes?|coupon codes?|discount codes?|voucher codes?|discounts?|promos?|promotions?|coupons?|codes?|deals?|vouchers?|offers?|sale";
+const BRAND_PATTERNS = [
+  // "35% Off Polymaker Discounts - …", "Up To 80% Off Rebellious Fashion Promos"
+  new RegExp(`(?:today |now |up to |save |get |extra )*(?:\\d{1,3}%|[$£€]\\d+(?:\\.\\d+)?) off (?:on |at |all )?(.{2,40}?) (?:${OFFER_WORDS})\\b`, "i"),
+  // "Polymaker Promo Code 2026", "Nike Coupon Codes"
+  /^(.{2,40}?) (?:promo|coupon|discount|voucher) codes?\b/i,
+  // "Coupon code polymaker", "Promo codes for Nike"
+  /^(?:coupon|promo|discount|voucher) codes? (?:for |at )?(.{2,40})$/i,
+  // "Claim Your Polymaker Code"
+  /^(?:claim|get|grab|unlock) (?:your |the )?(.{2,40}?) (?:code|coupon|discount|deal)s?\b/i,
+];
+const NOT_BRANDS = /^(your|our|the|all|top|best|huge|mega|big|fresh|latest|today'?s?|verified|exclusive|extra|new|free|any|online|store|stores|brand|brands|favou?rite brands?|everything|sitewide|site wide|your order|first order|\d+)$/i;
+
+/** Words that mean the match is deal wording, not a store ("Find Verified Codes", "Mega Deals"). */
+const GENERIC_WORDS = /\b(verified|deals?|savings?|codes?|coupons?|discounts?|promos?|offers?|vouchers?|sales?|shop now|order|favou?rite|brands?)\b/i;
+
+/** The store/brand a coupon-style ad is for ("35% Off Polymaker Discounts" → "Polymaker"), or null. */
+export function brandFromAdText(texts: string[]): string | null {
+  for (const t of texts) {
+    for (const re of BRAND_PATTERNS) {
+      const m = re.exec(t.trim());
+      const raw = m?.[1]?.replace(/^(?:the|all|on|at)\s+/i, "").replace(/[-–—:|,.!]+$/, "").trim();
+      if (!raw || raw.length < 2 || NOT_BRANDS.test(raw) || GENERIC_WORDS.test(raw) || /^\d/.test(raw) || raw.split(" ").length > 4) continue;
+      // Title-case only all-lowercase matches ("coupon code polymaker"); keep brand styling like "iCarsoft".
+      return raw === raw.toLowerCase() ? raw.replace(/\b([a-z])/g, (c) => c.toUpperCase()) : raw;
+    }
   }
   return null;
 }
 
-/** An advertiser's profile: who they are and which websites/stores their ads are for. */
-export async function fetchAdvertiserProfile(advertiserId: string): Promise<AdvertiserProfileData> {
+export interface AdRead {
+  source: "text" | "image";
+  headline: string | null;
+  store: string | null;
+  domain: string | null;
+  firstShown: string;
+  lastShown: string;
+}
+
+/** The store for one ad: our headline parser first (deterministic), then the AI's answer if it isn't deal wording. */
+export function storeForRead(headline: string | null, aiStore: string | null, otherTexts: string[] = []): string | null {
+  const parsed = brandFromAdText([headline, ...otherTexts].filter((t): t is string => Boolean(t)));
+  if (parsed) return parsed;
+  if (!aiStore) return null;
+  const s = aiStore.replace(/\s+/g, " ").trim();
+  if (s.length < 2 || s.split(" ").length > 5 || NOT_BRANDS.test(s) || GENERIC_WORDS.test(s) || DOMAIN_RE.test(s.toLowerCase())) return null;
+  return s;
+}
+
+/** Websites and stores across every ad read so far (text and picture ads). */
+export function summarizeReads(reads: Record<string, AdRead>): Pick<AdvertiserProfileData, "domains" | "brands"> {
+  type Row = { ads: number; firstShown: string; lastShown: string };
+  const bump = <T extends Row>(map: Map<string, T>, key: string, init: T, r: AdRead) => {
+    const row = map.get(key) ?? init;
+    row.ads++;
+    if (r.firstShown && r.firstShown < row.firstShown) row.firstShown = r.firstShown;
+    if (r.lastShown > row.lastShown) row.lastShown = r.lastShown;
+    map.set(key, row);
+  };
+  const byDomain = new Map<string, { domain: string } & Row>();
+  const byBrand = new Map<string, { brand: string; headline: string; domain: string | null } & Row>();
+  for (const r of Object.values(reads)) {
+    if (r.domain) bump(byDomain, r.domain, { domain: r.domain, ads: 0, firstShown: r.firstShown, lastShown: r.lastShown }, r);
+    if (r.store) bump(byBrand, norm(r.store), { brand: r.store, headline: r.headline ?? "", domain: r.domain, ads: 0, firstShown: r.firstShown, lastShown: r.lastShown }, r);
+  }
+  return {
+    domains: [...byDomain.values()].sort((a, b) => b.ads - a.ads),
+    brands: [...byBrand.values()].sort((a, b) => b.ads - a.ads || b.lastShown.localeCompare(a.lastShown)),
+  };
+}
+
+function domainOf(displayUrl: string | null): string | null {
+  const d = displayUrl ? DOMAIN_RE.exec(displayUrl.toLowerCase().replace(/^https?:\/\//, "").split("/")[0] ?? "") : null;
+  return d ? d[1]!.replace(/^www\./, "") : null;
+}
+
+/** Turns an AI read of a picture ad into an AdRead. */
+export function imageRead(ad: { firstShown: string; lastShown: string }, r: { headline: string | null; displayUrl: string | null; store: string | null }): AdRead {
+  return { source: "image", headline: r.headline, store: storeForRead(r.headline, r.store), domain: domainOf(r.displayUrl), firstShown: ad.firstShown, lastShown: ad.lastShown };
+}
+
+/**
+ * An advertiser's profile: who they are and which websites/stores their ads
+ * are for. Text ads are read here; picture ads are listed in `imageAds` and
+ * read separately with AI (see adVision.ts) — reads from `previous` are kept.
+ */
+export async function fetchAdvertiserProfile(advertiserId: string, previous?: AdvertiserProfileData | null): Promise<AdvertiserProfileData> {
   const [info, ads] = await Promise.all([advertiserInfo(advertiserId), searchCreatives({ "13": { "1": [advertiserId] } }, null, 2)]);
   const name = info.name ?? ads[0]?.advertiserName ?? "Unknown advertiser";
   const accounts = name ? await accountsNamed(name).catch(() => []) : [];
   const self = accounts.find((a) => a.id === advertiserId);
 
-  // Read the display domain of up to 60 of their text ads.
-  const textAds = ads.filter((a) => a.previewScript).slice(0, 60);
-  const domains = await pool(textAds, 6, async (a) => {
+  const reads: Record<string, AdRead> = {};
+  // Keep picture-ad reads from the last load (they cost AI tokens), with fresh dates.
+  const byId = new Map(ads.map((a) => [a.creativeId, a]));
+  for (const [id, r] of Object.entries(previous?.reads ?? {})) {
+    const a = byId.get(id);
+    if (r.source === "image" && a) reads[id] = { ...r, firstShown: a.firstShown, lastShown: a.lastShown };
+  }
+
+  // Read up to 80 of their text ads: display domain + headline (→ the store the ad is for).
+  const textAds = ads.filter((a) => a.previewScript).slice(0, 80);
+  const read = await pool(textAds, 6, async (a) => {
     const res = await fetch(a.previewScript!, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(10_000), cache: "no-store" });
-    return res.ok ? displayDomainFromScript(await res.text()) : null;
+    return res.ok ? readTextAd(await res.text()) : null;
   });
-  const byDomain = new Map<string, { domain: string; ads: number; firstShown: string; lastShown: string }>();
   textAds.forEach((a, i) => {
-    const d = domains[i];
-    if (!d) return;
-    const row = byDomain.get(d) ?? { domain: d, ads: 0, firstShown: a.firstShown, lastShown: a.lastShown };
-    row.ads++;
-    if (a.firstShown && a.firstShown < row.firstShown) row.firstShown = a.firstShown;
-    if (a.lastShown > row.lastShown) row.lastShown = a.lastShown;
-    byDomain.set(d, row);
+    const r = read[i];
+    if (!r) return;
+    const headline = r.texts.find((t) => brandFromAdText([t])) ?? r.texts[0] ?? null;
+    reads[a.creativeId] = { source: "text", headline, store: storeForRead(headline, null, r.texts), domain: r.domain, firstShown: a.firstShown, lastShown: a.lastShown };
   });
 
   const sorted = [...ads].sort((a, b) => b.lastShown.localeCompare(a.lastShown));
@@ -287,11 +407,14 @@ export async function fetchAdvertiserProfile(advertiserId: string): Promise<Adve
     country: info.country ?? self?.country ?? null,
     totalAdsLabel: self?.totalAdsLabel ?? null,
     adsLoaded: ads.length,
+    textAdsRead: read.filter(Boolean).length,
     firstShown: first === "9999" ? null : first,
     lastShown: sorted[0]?.lastShown ?? null,
-    domains: [...byDomain.values()].sort((a, b) => b.ads - a.ads),
+    ...summarizeReads(reads),
+    reads,
+    imageAds: sorted.filter((a) => a.imageUrl && !a.previewScript).map((a) => ({ creativeId: a.creativeId, imageUrl: a.imageUrl!, firstShown: a.firstShown, lastShown: a.lastShown })),
     otherAccounts: accounts.filter((a) => a.id !== advertiserId && norm(a.name) === norm(name)).map((a) => ({ id: a.id, totalAdsLabel: a.totalAdsLabel })),
-    samples: sorted.slice(0, 8).map((a) => ({ creativeId: a.creativeId, imageUrl: a.imageUrl, firstShown: a.firstShown, lastShown: a.lastShown, url: creativeUrl(advertiserId, a.creativeId) })),
+    samples: sorted.slice(0, 8).map((a) => ({ creativeId: a.creativeId, imageUrl: a.imageUrl, firstShown: a.firstShown, lastShown: a.lastShown, url: creativeUrl(advertiserId, a.creativeId), headline: reads[a.creativeId]?.headline ?? null })),
     checkedAt: new Date().toISOString(),
   };
 }
@@ -313,4 +436,34 @@ export function advertiserRole(a: StoreAdvertiser, all: StoreAdvertiser[]): Adve
   const top = [...all].sort((x, y) => y.adsForStore - x.adsForStore)[0];
   const days = a.firstShown && a.lastShown ? (Date.parse(a.lastShown) - Date.parse(a.firstShown)) / 86_400_000 : 0;
   return top?.id === a.id && total > 0 && a.adsForStore / total >= 0.5 && days >= 365 ? "probably_store" : "affiliate";
+}
+
+export interface AdvertiserSearchResult {
+  query: string;
+  accounts: { id: string; name: string; country: string | null; totalAdsLabel: string | null; totalAdsMax: number | null }[];
+  /** Websites whose name matches the query (each opens the domain lookup). */
+  domains: string[];
+}
+
+/**
+ * Advertisers (and websites) whose name matches `query`, e.g. "Zeerak Khan" —
+ * the same suggestions as the Transparency Center search box. Up to 25
+ * accounts, biggest first.
+ */
+export async function searchAdvertisersByName(query: string): Promise<AdvertiserSearchResult> {
+  const json = await rpc("SearchService/SearchSuggestions", { "1": query, "2": 25, "3": 25 });
+  const rows = (json["1"] as Json[] | undefined) ?? [];
+  const accounts = rows
+    .map((s) => s["1"] as Json | undefined)
+    .filter((a): a is Json => Boolean(a) && typeof a!["2"] === "string")
+    .map((a) => ({
+      id: a["2"] as string,
+      name: String(a["1"] ?? ""),
+      country: typeof a["3"] === "string" ? a["3"] : null,
+      totalAdsLabel: rangeLabel(get(a, "4", "2")),
+      totalAdsMax: Number(get(a, "4", "2", "2")) || null,
+    }))
+    .sort((a, b) => (b.totalAdsMax ?? 0) - (a.totalAdsMax ?? 0));
+  const domains = rows.map((s) => get(s, "2", "1")).filter((d): d is string => typeof d === "string");
+  return { query, accounts, domains };
 }

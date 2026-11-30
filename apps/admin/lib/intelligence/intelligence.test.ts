@@ -612,3 +612,70 @@ describe("advertiserRole", () => {
     expect(advertiserRole(all[0]!, all)).toBe("affiliate");
   });
 });
+
+import { brandFromAdText, readTextAd } from "./adsTransparency";
+
+describe("brandFromAdText", () => {
+  it("pulls the store out of coupon headlines", () => {
+    expect(brandFromAdText(["35% Off Polymaker Discounts - Extra 30% Off Discount Code"])).toBe("Polymaker");
+    expect(brandFromAdText(["80% Off Rebellious Fashion Promos - Extra 30% Off Discount Code"])).toBe("Rebellious Fashion");
+    expect(brandFromAdText(["Up To 50% Off Larineco Promos"])).toBe("Larineco");
+    expect(brandFromAdText(["Nike Promo Code 2026"])).toBe("Nike");
+    expect(brandFromAdText(["Coupon code polymaker"])).toBe("Polymaker");
+    expect(brandFromAdText(["Claim Your Polymaker Code"])).toBe("Polymaker");
+  });
+  it("ignores generic deal wording", () => {
+    expect(brandFromAdText(["2026 Mega Deals", "Shop Huge Discounts & Codes on Your Favourite Brands"])).toBeNull();
+    expect(brandFromAdText(["Transparent Labs supplements for clean performance."])).toBeNull();
+  });
+  it("reads domain and headline lines from an ad script", () => {
+    const r = readTextAd("<div>35% Off Polymaker Discounts</div><span>\u2066www.storerelief.com/\u2069</span><b>\u2066Claim Your Polymaker Code\u2069</b>");
+    expect(r.domain).toBe("storerelief.com");
+    expect(r.texts[0]).toBe("35% Off Polymaker Discounts");
+    expect(r.texts).toContain("Claim Your Polymaker Code");
+  });
+});
+
+describe("brandFromAdText edge cases", () => {
+  it("handles dollar-off and Today prefixes, and skips generic lines", () => {
+    expect(brandFromAdText(["Today $20 Off CampSnap Coupons"])).toBe("CampSnap");
+    expect(brandFromAdText(["Today 50% Off Sihoo Coupons"])).toBe("Sihoo");
+    expect(brandFromAdText(["Find Verified Codes Today"])).toBeNull();
+  });
+  it("does not treat display paths as ad text", () => {
+    expect(readTextAd("<div>www.freshtrendfinds.com/coupon/promo_codes</div><div>40% Off Snapmaker Coupons</div>").texts).toEqual(["40% Off Snapmaker Coupons"]);
+  });
+});
+
+import { imageRead, storeForRead, summarizeReads } from "./adsTransparency";
+
+describe("picture ad reads", () => {
+  it("prefers the headline parser, falls back to a sane AI answer", () => {
+    expect(storeForRead("45% Off Dad Gang Promos - Extra 15% Off Coupon Code", "Something Else")).toBe("Dad Gang");
+    expect(storeForRead("Official Website - Your Daily Health Drink", "AG1")).toBe("AG1");
+    expect(storeForRead("Shop Today", "Mega Deals")).toBeNull();
+    expect(storeForRead("Shop Today", "storerelief.com")).toBeNull();
+    expect(storeForRead(null, null)).toBeNull();
+  });
+  it("turns an AI read into an AdRead with the display domain", () => {
+    const r = imageRead({ firstShown: "2026-06-01", lastShown: "2026-11-30" }, { headline: "55% Off Viori Promos", displayUrl: "www.storerelief.com/coupon/promo_codes", store: "Viori" });
+    expect(r).toMatchObject({ source: "image", store: "Viori", domain: "storerelief.com" });
+  });
+  it("merges stores and websites across reads", () => {
+    const s = summarizeReads({
+      a: { source: "text", headline: "x", store: "CampSnap", domain: "a.com", firstShown: "2026-01-01", lastShown: "2026-02-01" },
+      b: { source: "image", headline: "y", store: "Camp Snap", domain: "a.com", firstShown: "2025-12-01", lastShown: "2026-03-01" },
+      c: { source: "image", headline: null, store: null, domain: null, firstShown: "2026-01-01", lastShown: "2026-01-02" },
+    });
+    expect(s.brands).toHaveLength(1);
+    expect(s.brands![0]).toMatchObject({ ads: 2, firstShown: "2025-12-01", lastShown: "2026-03-01" });
+    expect(s.domains).toEqual([{ domain: "a.com", ads: 2, firstShown: "2025-12-01", lastShown: "2026-03-01" }]);
+  });
+});
+
+describe("brand casing", () => {
+  it("keeps brand styling and title-cases only lowercase matches", () => {
+    expect(brandFromAdText(["Today 55% Off iCarsoft Coupons"])).toBe("iCarsoft");
+    expect(brandFromAdText(["Coupon code polymaker"])).toBe("Polymaker");
+  });
+});

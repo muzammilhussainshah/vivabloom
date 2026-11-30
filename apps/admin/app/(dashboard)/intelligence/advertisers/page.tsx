@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BackButton } from "@/components/ui";
 import { Card, Pill, SectionHeader } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
-import { fetchStoreAdvertisers, type StoreAdvertisersResult } from "@/lib/intelligence/adsTransparency";
+import { fetchStoreAdvertisers, searchAdvertisersByName, type AdvertiserSearchResult, type StoreAdvertisersResult } from "@/lib/intelligence/adsTransparency";
 import { runLength, shortDay } from "@/lib/intelligence/adDates";
 import { CountryFlag } from "@/components/intelligence/CountryFlag";
 import { parseStoreInput } from "@/lib/intelligence/domain";
@@ -15,19 +15,21 @@ export const metadata: Metadata = { title: "Advertiser lookup · Store Checker" 
  * Look up any website (a competitor coupon site, or a store you haven't
  * checked) and see who runs Google ads that land on it. Live, free, not saved.
  */
-export default async function AdvertiserLookupPage({ searchParams }: { searchParams: Promise<{ domain?: string }> }) {
-  const raw = ((await searchParams).domain ?? "").trim();
+export default async function AdvertiserLookupPage({ searchParams }: { searchParams: Promise<{ domain?: string; q?: string }> }) {
+  const sp = await searchParams;
+  const raw = (sp.q ?? sp.domain ?? "").trim().slice(0, 120);
   const parsed = raw ? parseStoreInput(raw) : null;
   const domain = parsed?.kind === "url" ? parsed.domain : null;
+  const nameQuery = parsed?.kind === "name" && parsed.name.length >= 2 ? parsed.name : null;
 
   let result: StoreAdvertisersResult | null = null;
+  let names: AdvertiserSearchResult | null = null;
   let error: string | null = null;
-  if (domain) {
-    try {
-      result = await fetchStoreAdvertisers({ domain, brand: domain.split(".")[0]!, market: null });
-    } catch (err) {
-      error = err instanceof Error ? err.message : "Could not reach the Google Ads Transparency Center.";
-    }
+  try {
+    if (domain) result = await fetchStoreAdvertisers({ domain, brand: domain.split(".")[0]!, market: null });
+    if (nameQuery) names = await searchAdvertisersByName(nameQuery);
+  } catch (err) {
+    error = err instanceof Error ? err.message : "Could not reach the Google Ads Transparency Center.";
   }
 
   return (
@@ -35,17 +37,17 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
       <BackButton href="/intelligence" label="Store Checker" />
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">Advertiser lookup</p>
-        <h1 className="mt-1 text-2xl font-bold text-text md:text-3xl">Who runs Google ads for a website?</h1>
+        <h1 className="mt-1 text-2xl font-bold text-text md:text-3xl">Find advertisers by name or website</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-muted">
-          Enter a competitor&apos;s coupon site or any store. You&apos;ll see every advertiser whose ads land on it, worldwide — with verified names, countries and how long they&apos;ve been running.
+          Type an advertiser&apos;s name (e.g. <em>Zeerak Khan</em>) to see their Google Ads accounts and every store they advertise — or a website (a competitor&apos;s coupon site or any store) to see everyone whose ads land on it.
         </p>
       </header>
 
       <form className="flex max-w-xl gap-2">
         <input
-          name="domain"
+          name="q"
           defaultValue={raw}
-          placeholder="e.g. competitor-coupons.com"
+          placeholder="Advertiser name or website, e.g. Zeerak Khan or example.com"
           className="h-11 flex-1 rounded-xl border border-border bg-white px-4 text-sm text-text outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
         />
         <button type="submit" className="h-11 rounded-xl bg-brand-primary px-5 text-sm font-semibold text-white hover:bg-brand-primary-hover">
@@ -53,8 +55,9 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
         </button>
       </form>
 
-      {raw && !domain ? <p className="text-sm text-red-700">Enter a website address like example.com.</p> : null}
+      {raw && !domain && !nameQuery ? <p className="text-sm text-red-700">Type at least 2 letters of a name, or a website like example.com.</p> : null}
       {error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
+      {names ? <NameResults result={names} /> : null}
 
       {result ? (
         <Card>
@@ -99,3 +102,79 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
     </div>
   );
 }
+
+/** Accounts matching a name, grouped by identical verified name + country (usually one person or company). */
+function NameResults({ result }: { result: AdvertiserSearchResult }) {
+  const groups = new Map<string, { name: string; country: string | null; accounts: AdvertiserSearchResult["accounts"] }>();
+  for (const a of result.accounts) {
+    const key = `${a.name.trim().toLowerCase()}|${a.country ?? ""}`;
+    const g = groups.get(key) ?? { name: a.name, country: a.country, accounts: [] };
+    g.accounts.push(a);
+    groups.set(key, g);
+  }
+  const list = [...groups.values()].sort((a, b) => sum(b.accounts) - sum(a.accounts));
+
+  return (
+    <Card>
+      <SectionHeader
+        title={`Advertisers named “${result.query}”`}
+        description="Google Ads accounts whose verified name matches. Accounts with exactly the same name and country are grouped — usually the same person or company."
+        aside={<Pill tone="info">{result.accounts.length} accounts</Pill>}
+      />
+      {list.length === 0 ? (
+        <p className="px-6 py-8 text-sm text-text-muted">No advertiser has that name. Try part of the name, or the company name.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {list.map((g) => {
+            const ids = g.accounts.slice(0, 10).map((a) => a.id);
+            return (
+              <li key={`${g.name}|${g.country}`} className="px-6 py-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-text">{g.name}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                      <CountryFlag code={g.country} />
+                      <span>·</span>
+                      <span>
+                        {g.accounts.length} account{g.accounts.length === 1 ? "" : "s"}
+                      </span>
+                      <span>·</span>
+                      <span className="tabular-nums">about {sum(g.accounts).toLocaleString()} {sum(g.accounts) === 1 ? "ad" : "ads"} in total</span>
+                    </p>
+                  </div>
+                  <a
+                    href={g.accounts.length === 1 ? `/intelligence/advertisers/${ids[0]}` : `/intelligence/advertisers/group?ids=${ids.join(",")}`}
+                    className="inline-flex h-9 shrink-0 items-center rounded-[10px] bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primary-hover"
+                  >
+                    See all their stores →
+                  </a>
+                </div>
+                {g.accounts.length > 1 ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {g.accounts.map((a) => (
+                      <a key={a.id} href={`/intelligence/advertisers/${a.id}`} className="rounded-lg border border-border px-2.5 py-1 text-xs text-text-muted hover:border-brand-primary hover:text-brand-primary">
+                        <span className="font-mono">…{a.id.slice(-6)}</span> · {a.totalAdsLabel ?? "?"} {a.totalAdsLabel === "1" ? "ad" : "ads"}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {result.domains.length ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface/60 px-6 py-3 text-xs text-text-muted">
+          <span>Websites with this name:</span>
+          {result.domains.map((d) => (
+            <a key={d} href={`/intelligence/advertisers?q=${encodeURIComponent(d)}`} className="rounded-md bg-white px-2 py-0.5 font-medium text-text ring-1 ring-border hover:text-brand-primary">
+              {d}
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+const sum = (accounts: AdvertiserSearchResult["accounts"]) => accounts.reduce((n, a) => n + (a.totalAdsMax ?? 0), 0);

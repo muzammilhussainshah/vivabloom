@@ -167,9 +167,9 @@ function Footer({ check }: { check: StoreCheckView }) {
     <div className="flex flex-col gap-3 border-t border-border bg-surface/60 px-5 py-3 text-xs text-text-muted sm:flex-row sm:items-center sm:justify-between md:px-6">
       <form action="/intelligence/advertisers" className="flex items-center gap-2" data-print-hide>
         <label htmlFor="adv-lookup" className="shrink-0">
-          Look up a competitor site:
+          Look up an advertiser or site:
         </label>
-        <input id="adv-lookup" name="domain" placeholder="competitor-coupons.com" className="h-8 w-48 rounded-lg border border-border bg-white px-2.5 text-xs text-text outline-none focus:border-brand-primary" />
+        <input id="adv-lookup" name="q" placeholder="Name or competitor-site.com" className="h-8 w-56 rounded-lg border border-border bg-white px-2.5 text-xs text-text outline-none focus:border-brand-primary" />
         <button type="submit" className="h-8 rounded-lg border border-border bg-white px-3 font-semibold text-text hover:bg-surface">
           Search
         </button>

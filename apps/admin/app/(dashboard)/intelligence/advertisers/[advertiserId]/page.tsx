@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AdvertiserProfile, connectToDatabase, StoreCheck } from "@monocoupon/db";
 import { BackButton } from "@/components/ui";
 import { ApiLoadButton } from "@/components/intelligence/ApiLoadButton";
+import { AdvertiserBrands, unreadPictures } from "@/components/intelligence/AdvertiserBrands";
 import { Card, Pill, SectionHeader, timeAgo } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
 import { creativeUrl, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
@@ -27,7 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ advertise
 export default async function AdvertiserPage({ params }: { params: Promise<{ advertiserId: string }> }) {
   const { advertiserId } = await params;
   if (!/^AR\d{8,30}$/.test(advertiserId)) notFound();
-  const p = await load(advertiserId);
+  const saved = await load(advertiserId);
+  // Profiles saved before store names were read from headlines are reloaded once.
+  const p = saved?.brands && saved.imageAds ? saved : null;
   const endpoint = `/api/intelligence/advertisers/${advertiserId}`;
 
   // Which of their websites you've already checked.
@@ -73,7 +76,7 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
             {(
               [
                 ["Total ads (all time)", p.totalAdsLabel ?? "—", "every ad this account has run"],
-                ["Websites found", String(sites.length), `in their latest ${p.adsLoaded} ads`],
+                ["Stores in their ads", p.brands ? String(p.brands.length) : "—", `${sites.length} website${sites.length === 1 ? "" : "s"} · latest ${p.adsLoaded} ads`],
                 ["Advertising for", runLength(p.firstShown, p.lastShown), p.firstShown ? `since ${shortDay(p.firstShown)} (latest ads)` : ""],
                 ["Other accounts, same name", String(p.otherAccounts.length), p.otherAccounts.length ? "often the same person or company" : "just this one"],
               ] as [string, string, string][]
@@ -86,10 +89,18 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
             ))}
           </dl>
 
+          <AdvertiserBrands
+            brands={p.brands ?? []}
+            textAdsRead={p.textAdsRead ?? null}
+            adsLoaded={p.adsLoaded}
+            legacy={!p.brands}
+            pictures={unreadPictures([p])}
+          />
+
           <Card>
             <SectionHeader
-              title="Websites and stores in their ads"
-              description="Read from the display link of their text ads (newest first). Affiliates who link straight to stores show the store's own website here."
+              title="Websites their ads link to"
+              description="Read from the display link of their text ads (newest first). Affiliates who link straight to stores show the store's own website here; coupon sites show their own domain."
               aside={<Pill tone="info">{sites.length} websites</Pill>}
             />
             {sites.length === 0 ? (
@@ -125,7 +136,7 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
                                 Open report →
                               </a>
                             ) : (
-                              <a href={`/intelligence/advertisers?domain=${encodeURIComponent(s.root)}`} className="text-text-muted hover:text-brand-primary hover:underline">
+                              <a href={`/intelligence/advertisers?q=${encodeURIComponent(s.root)}`} className="text-text-muted hover:text-brand-primary hover:underline">
                                 Who else advertises it?
                               </a>
                             )}
@@ -151,6 +162,7 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
                       View text ad on Google ↗
                     </a>
                   )}
+                  {s.headline ? <p className="line-clamp-2 text-xs font-medium text-text">“{s.headline}”</p> : null}
                   <p className="text-[11px] tabular-nums text-text-muted">
                     {shortDay(s.firstShown)} → {shortDay(s.lastShown)} · {runLength(s.firstShown, s.lastShown)}
                   </p>
