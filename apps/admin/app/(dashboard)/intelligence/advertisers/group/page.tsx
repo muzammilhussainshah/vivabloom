@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { AdvertiserProfile, connectToDatabase, StoreCheck } from "@monocoupon/db";
-import { BackButton } from "@/components/ui";
+import { BackButton, buttonStyles } from "@/components/ui";
 import { Card, Pill, SectionHeader } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
 import { CountryFlag } from "@/components/intelligence/CountryFlag";
 import { LoadProfiles } from "@/components/intelligence/LoadProfiles";
 import { AdvertiserBrands, unreadPictures } from "@/components/intelligence/AdvertiserBrands";
-import type { AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
+import { summarizeReads, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
 import { runLength, shortDay } from "@/lib/intelligence/adDates";
 import { registrableDomain } from "@/lib/intelligence/domain";
 
@@ -43,7 +43,8 @@ export default async function AdvertiserGroupPage({ searchParams }: { searchPara
   const name = profiles[0]?.name ?? "Advertiser";
   const brandMap = new Map<string, NonNullable<AdvertiserProfileData["brands"]>[number]>();
   for (const p of profiles) {
-    for (const b of p.brands ?? []) {
+    // Rebuilt from the saved reads so every store links to its ad (older saves lack the links).
+    for (const b of (p.reads ? summarizeReads(p.reads, p.advertiserId).brands : p.brands) ?? []) {
       const key = b.brand.toLowerCase().replace(/[^a-z0-9]/g, "");
       const row = brandMap.get(key);
       if (!row) {
@@ -61,8 +62,13 @@ export default async function AdvertiserGroupPage({ searchParams }: { searchPara
   const last = profiles.map((p) => p.lastShown).filter((d): d is string => Boolean(d)).sort().at(-1) ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
-      <BackButton href="/intelligence/advertisers" label="Advertiser lookup" />
+    <div data-print-report className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
+      <div data-print-hide>
+        <BackButton href="/intelligence/advertisers" label="Advertiser lookup" />
+      </div>
+      <p data-print-only className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">
+        Google Ads advertiser report · {profiles[0] ? shortDay(profiles[0].checkedAt.slice(0, 10)) : ""}
+      </p>
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">Google Ads advertiser · {ids.length} accounts</p>
@@ -73,7 +79,15 @@ export default async function AdvertiserGroupPage({ searchParams }: { searchPara
             </p>
           ) : null}
         </div>
-        {profiles.length && !missing.length ? <LoadProfiles ids={ids} button="↻ Refresh all accounts" /> : null}
+        {profiles.length && !missing.length ? (
+          <div className="flex items-center gap-2" data-print-hide>
+            <a href={`/intelligence/advertisers/report?ids=${ids.join(",")}`} className={buttonStyles.secondary} title="Opens a print-ready report — choose “Save as PDF”">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 15.5h12" /></svg>
+              Download PDF
+            </a>
+            <LoadProfiles ids={ids} button="↻ Refresh all accounts" />
+          </div>
+        ) : null}
       </header>
 
       {missing.length ? (

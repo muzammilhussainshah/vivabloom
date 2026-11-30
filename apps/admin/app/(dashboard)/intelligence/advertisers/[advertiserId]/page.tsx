@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdvertiserProfile, connectToDatabase, StoreCheck } from "@monocoupon/db";
-import { BackButton } from "@/components/ui";
+import { BackButton, buttonStyles } from "@/components/ui";
 import { ApiLoadButton } from "@/components/intelligence/ApiLoadButton";
 import { AdvertiserBrands, unreadPictures } from "@/components/intelligence/AdvertiserBrands";
 import { Card, Pill, SectionHeader, timeAgo } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
-import { creativeUrl, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
+import { creativeUrl, summarizeReads, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
 import { runLength, shortDay } from "@/lib/intelligence/adDates";
 import { CountryFlag } from "@/components/intelligence/CountryFlag";
 import { registrableDomain } from "@/lib/intelligence/domain";
@@ -43,8 +43,13 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
   const active = p?.lastShown ? Date.parse(p.checkedAt) - Date.parse(p.lastShown) < 3 * 86_400_000 : false;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
-      <BackButton href="/intelligence" label="Store Checker" />
+    <div data-print-report className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
+      <div data-print-hide>
+        <BackButton href="/intelligence" label="Store Checker" />
+      </div>
+      <p data-print-only className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">
+        Google Ads advertiser report · {p ? shortDay(p.checkedAt.slice(0, 10)) : ""}
+      </p>
 
       {!p ? (
         <Card>
@@ -69,7 +74,13 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
                 </a>
               </div>
             </div>
-            <ApiLoadButton endpoint={endpoint} label="↻ Refresh" busyLabel="Refreshing…" variant="secondary" />
+            <div className="flex items-center gap-2" data-print-hide>
+              <a href={`/intelligence/advertisers/report?ids=${advertiserId}`} className={buttonStyles.secondary} title="Opens a print-ready report — choose “Save as PDF”">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 15.5h12" /></svg>
+                Download PDF
+              </a>
+              <ApiLoadButton endpoint={endpoint} label="↻ Refresh" busyLabel="Refreshing…" variant="secondary" />
+            </div>
           </header>
 
           <dl className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
@@ -90,7 +101,7 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
           </dl>
 
           <AdvertiserBrands
-            brands={p.brands ?? []}
+            brands={(p.reads ? summarizeReads(p.reads, p.advertiserId).brands : p.brands) ?? []}
             textAdsRead={p.textAdsRead ?? null}
             adsLoaded={p.adsLoaded}
             legacy={!p.brands}

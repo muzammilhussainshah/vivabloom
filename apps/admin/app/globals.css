@@ -73,7 +73,7 @@ body {
   }
   body:has([data-print-report]) aside,
   body:has([data-print-report]) header.sticky,
-  [data-print-report] [data-print-hide] {
+  body:has([data-print-report]) [data-print-hide] {
     display: none !important;
   }
   body:has([data-print-report]) .md\:pl-64 {

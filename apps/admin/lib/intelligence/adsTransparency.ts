@@ -80,7 +80,7 @@ export interface AdvertiserProfileData {
   /** Websites their text ads link to, most ads first. */
   domains: { domain: string; ads: number; firstShown: string; lastShown: string }[];
   /** Stores/brands named in their ad headlines ("35% Off Polymaker Discounts" -> Polymaker). Absent on profiles saved before this existed. */
-  brands?: { brand: string; ads: number; firstShown: string; lastShown: string; headline: string; domain: string | null }[];
+  brands?: { brand: string; ads: number; firstShown: string; lastShown: string; headline: string; domain: string | null; /** The example ad on Google (opens from the report/PDF). */ adUrl?: string }[];
   /** Every ad read so far, by creative id (text ads on load, picture ads via AI). */
   reads?: Record<string, AdRead>;
   /** Their picture-only ads (newest first); the ones not in `reads` are still unread. */
@@ -342,7 +342,7 @@ export function storeForRead(headline: string | null, aiStore: string | null, ot
 }
 
 /** Websites and stores across every ad read so far (text and picture ads). */
-export function summarizeReads(reads: Record<string, AdRead>): Pick<AdvertiserProfileData, "domains" | "brands"> {
+export function summarizeReads(reads: Record<string, AdRead>, advertiserId?: string): Pick<AdvertiserProfileData, "domains" | "brands"> {
   type Row = { ads: number; firstShown: string; lastShown: string };
   const bump = <T extends Row>(map: Map<string, T>, key: string, init: T, r: AdRead) => {
     const row = map.get(key) ?? init;
@@ -352,10 +352,10 @@ export function summarizeReads(reads: Record<string, AdRead>): Pick<AdvertiserPr
     map.set(key, row);
   };
   const byDomain = new Map<string, { domain: string } & Row>();
-  const byBrand = new Map<string, { brand: string; headline: string; domain: string | null } & Row>();
-  for (const r of Object.values(reads)) {
+  const byBrand = new Map<string, { brand: string; headline: string; domain: string | null; adUrl?: string } & Row>();
+  for (const [creativeId, r] of Object.entries(reads)) {
     if (r.domain) bump(byDomain, r.domain, { domain: r.domain, ads: 0, firstShown: r.firstShown, lastShown: r.lastShown }, r);
-    if (r.store) bump(byBrand, norm(r.store), { brand: r.store, headline: r.headline ?? "", domain: r.domain, ads: 0, firstShown: r.firstShown, lastShown: r.lastShown }, r);
+    if (r.store) bump(byBrand, norm(r.store), { brand: r.store, headline: r.headline ?? "", domain: r.domain, ...(advertiserId ? { adUrl: creativeUrl(advertiserId, creativeId) } : {}), ads: 0, firstShown: r.firstShown, lastShown: r.lastShown }, r);
   }
   return {
     domains: [...byDomain.values()].sort((a, b) => b.ads - a.ads),
@@ -416,7 +416,7 @@ export async function fetchAdvertiserProfile(advertiserId: string, previous?: Ad
     textAdsRead: read.filter(Boolean).length,
     firstShown: first === "9999" ? null : first,
     lastShown: sorted[0]?.lastShown ?? null,
-    ...summarizeReads(reads),
+    ...summarizeReads(reads, advertiserId),
     reads,
     imageAds: sorted.filter((a) => a.imageUrl && !a.previewScript).map((a) => ({ creativeId: a.creativeId, imageUrl: a.imageUrl!, firstShown: a.firstShown, lastShown: a.lastShown })),
     otherAccounts: accounts.filter((a) => a.id !== advertiserId && norm(a.name) === norm(name)).map((a) => ({ id: a.id, totalAdsLabel: a.totalAdsLabel })),

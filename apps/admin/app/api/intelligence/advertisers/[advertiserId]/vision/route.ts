@@ -24,7 +24,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
   const reads = { ...(profile.reads ?? {}) };
   const unread = (profile.imageAds ?? []).filter((a) => !reads[a.creativeId]);
   const save = async () => {
-    const data: AdvertiserProfileData = { ...profile, reads, ...summarizeReads(reads) };
+    const data: AdvertiserProfileData = { ...profile, reads, ...summarizeReads(reads, advertiserId) };
     await AdvertiserProfile.updateOne({ advertiserId }, { $set: { data } });
   };
 

@@ -83,8 +83,21 @@ export async function AdvertiserBrands({
                 return (
                   <tr key={b.brand} className="align-top hover:bg-surface/50">
                     <td className="px-6 py-3">
-                      <p className="font-semibold text-text">{b.brand}</p>
-                      {b.domain ? <p className="text-[11px] text-text-muted">via {b.domain}</p> : null}
+                      {b.adUrl ? (
+                        <a href={b.adUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-text hover:text-brand-primary hover:underline" title="Open this ad on Google">
+                          {b.brand}
+                        </a>
+                      ) : (
+                        <p className="font-semibold text-text">{b.brand}</p>
+                      )}
+                      {b.domain ? (
+                        <p className="text-[11px] text-text-muted">
+                          via{" "}
+                          <a href={`https://${b.domain}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-primary hover:underline">
+                            {b.domain}
+                          </a>
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">{b.ads}</td>
                     <td className="whitespace-nowrap px-3 py-3 text-xs tabular-nums text-text-muted">
@@ -92,7 +105,15 @@ export async function AdvertiserBrands({
                       <br />
                       {shortDay(b.firstShown)} → {shortDay(b.lastShown)}
                     </td>
-                    <td className="max-w-xs px-3 py-3 text-xs text-text">“{b.headline}”</td>
+                    <td className="max-w-xs px-3 py-3 text-xs text-text">
+                      {b.adUrl ? (
+                        <a href={b.adUrl} target="_blank" rel="noopener noreferrer" className="hover:text-brand-primary hover:underline">
+                          “{b.headline}” <span className="text-brand-primary">↗</span>
+                        </a>
+                      ) : (
+                        <>“{b.headline}”</>
+                      )}
+                    </td>
                     <td className="px-6 py-3">
                       {checkId ? (
                         <a href={`/intelligence/${checkId}`} className="font-semibold text-brand-primary hover:underline">
