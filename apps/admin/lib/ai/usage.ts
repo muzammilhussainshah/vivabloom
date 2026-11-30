@@ -8,7 +8,8 @@ import { AiUsage, connectToDatabase } from "@monocoupon/db";
  * failure here is swallowed.
  */
 
-export type AiProvider = "groq" | "openai";
+/** "groq" / "openai", or a per-account bucket like "groq:muzammil" (see lib/ai/keys.ts). */
+export type AiProvider = string;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -49,7 +50,8 @@ async function inspect(provider: AiProvider, requestModel: string | null, res: R
     const info = parseRateLimit(message);
     await record(provider, model, { requests: 1 }, {
       limitKind: info.kind,
-      dayLimit: info.limit,
+      // Only a per-DAY limit is a day limit (Groq also reports per-minute ones, e.g. 8,000 TPM).
+      ...(info.kind === "day" ? { dayLimit: info.limit } : {}),
       limitUsed: info.used,
       blockedUntil: info.waitMs != null ? new Date(Date.now() + info.waitMs) : null,
       limitSeenAt: new Date(),

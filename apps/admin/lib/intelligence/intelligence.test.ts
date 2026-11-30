@@ -679,3 +679,21 @@ describe("brand casing", () => {
     expect(brandFromAdText(["Coupon code polymaker"])).toBe("Polymaker");
   });
 });
+
+import { envKeyFor, groqUsageBucket } from "@/lib/ai/keys";
+
+describe("AI key sets", () => {
+  it("uses the set's own key, else the plain fallback", () => {
+    const saved = { ...process.env };
+    process.env.GROQ_API_KEY = "plain";
+    process.env.GROQ_API_KEY_MUZAMMIL = "muz";
+    delete process.env.GROQ_API_KEY_ABDULLAH;
+    expect(envKeyFor("GROQ", "muzammil")).toBe("muz");
+    expect(envKeyFor("GROQ", "abdullah")).toBe("plain");
+    process.env = saved;
+  });
+  it("keeps usage per account", () => {
+    expect(groqUsageBucket("abdullah")).toBe("groq");
+    expect(groqUsageBucket("muzammil")).toBe("groq:muzammil");
+  });
+});

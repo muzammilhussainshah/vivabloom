@@ -1,3 +1,4 @@
+import { tavilyKey } from "@/lib/ai/keys";
 /**
  * Tavily web search/extract — the Store Checker's only paid data source.
  * Credit costs (docs.tavily.com/guides/api-credits): a basic search is 1
@@ -17,9 +18,9 @@ export interface TavilyResult {
   rawContent: string | null;
 }
 
-function apiKey(): string {
-  const key = process.env.TAVILY_API_KEY;
-  if (!key) throw new Error("TAVILY_API_KEY is not set. Add it to apps/admin/.env.local.");
+async function apiKey(): Promise<string> {
+  const { key, set } = await tavilyKey();
+  if (!key) throw new Error(`No Tavily key for the active key set. Add TAVILY_API_KEY_${set.toUpperCase()} to apps/admin/.env.local.`);
   return key;
 }
 
@@ -30,7 +31,7 @@ async function post<T>(path: string, body: Record<string, unknown>): Promise<T> 
     const res = await fetch(`${BASE}${path}`, {
       method: "POST",
       signal: controller.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey()}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${await apiKey()}` },
       body: JSON.stringify(body),
     });
     if (!res.ok) {

@@ -1,3 +1,4 @@
+import { activeKeySet, envKeyFor, groqUsageBucket, keySetLabel, tavilyKey } from "./keys";
 import { AiUsage, AuditLog, connectToDatabase } from "@monocoupon/db";
 import { resolveModel } from "./prompts";
 import { getAiModelOverrides } from "./overrides";
@@ -5,6 +6,8 @@ import { getAiModelOverrides } from "./overrides";
 /** What the always-visible "AI limits" box shows. */
 export interface UsageStatus {
   search: { configured: boolean; plan: string | null; used: number | null; limit: number | null; error: string | null };
+  /** The active key set (AI Models page). */
+  keySet: { id: string; label: string };
   groq: {
     configured: boolean;
     blocked: boolean;
@@ -18,12 +21,12 @@ export interface UsageStatus {
 /** Groq's free tier gives the gpt-oss models 200,000 tokens/day (confirmed by its own 429 message); other models report theirs when they hit it. */
 const KNOWN_GROQ_DAY_LIMIT: [RegExp, number][] = [[/gpt-oss/, 200_000]];
 
-let tavilyCache: { at: number; value: UsageStatus["search"] } | null = null;
+let tavilyCache: { at: number; key: string; value: UsageStatus["search"] } | null = null;
 
 async function tavilyUsage(): Promise<UsageStatus["search"]> {
-  const key = process.env.TAVILY_API_KEY;
+  const { key } = await tavilyKey();
   if (!key) return { configured: false, plan: null, used: null, limit: null, error: null };
-  if (tavilyCache && Date.now() - tavilyCache.at < 60_000) return tavilyCache.value;
+  if (tavilyCache && tavilyCache.key === key && Date.now() - tavilyCache.at < 60_000) return tavilyCache.value;
   let value: UsageStatus["search"];
   try {
     const res = await fetch("https://api.tavily.com/usage", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8_000), cache: "no-store" });
@@ -39,7 +42,7 @@ async function tavilyUsage(): Promise<UsageStatus["search"]> {
   } catch (err) {
     value = { configured: true, plan: null, used: null, limit: null, error: err instanceof Error ? err.message : "Could not read usage" };
   }
-  tavilyCache = { at: Date.now(), value };
+  tavilyCache = { at: Date.now(), key, value };
   return value;
 }
 
@@ -56,9 +59,10 @@ export async function getUsageStatus(): Promise<UsageStatus> {
   const dayStart = new Date(`${day}T00:00:00.000Z`);
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
+  const set = await activeKeySet();
   const [search, usageDocs, imagesToday, imagesMonth, overrides] = await Promise.all([
     tavilyUsage(),
-    AiUsage.find({ provider: "groq", $or: [{ day }, { blockedUntil: { $gt: now } }] }).lean(),
+    AiUsage.find({ provider: groqUsageBucket(set), $or: [{ day }, { blockedUntil: { $gt: now } }] }).lean(),
     AuditLog.countDocuments({ action: "ai.generate_image", createdAt: { $gte: dayStart } }),
     AuditLog.countDocuments({ action: "ai.generate_image", createdAt: { $gte: monthStart } }),
     getAiModelOverrides(),
@@ -77,7 +81,7 @@ export async function getUsageStatus(): Promise<UsageStatus> {
       cur.limitKind = d.limitKind ?? null;
       cur.limitUsed = d.limitUsed ?? null;
     }
-    cur.dayLimit = d.dayLimit ?? cur.dayLimit;
+    if (d.limitKind === "day" && d.dayLimit) cur.dayLimit = d.dayLimit;
     byModel.set(d.model, cur);
   }
   const models = [...byModel.values()].map((m) => ({
@@ -94,7 +98,8 @@ export async function getUsageStatus(): Promise<UsageStatus> {
 
   return {
     search,
-    groq: { configured: Boolean(process.env.GROQ_API_KEY), blocked: Boolean(blockedUntil), blockedUntil, models },
+    keySet: { id: set, label: keySetLabel(set) },
+    groq: { configured: Boolean(envKeyFor("GROQ", set)), blocked: Boolean(blockedUntil), blockedUntil, models },
     images: { provider: imageProvider(imageModel), today: imagesToday, month: imagesMonth, dailyLimit: Number.isFinite(limitEnv) && limitEnv > 0 ? limitEnv : null },
     fetchedAt: now.toISOString(),
   };

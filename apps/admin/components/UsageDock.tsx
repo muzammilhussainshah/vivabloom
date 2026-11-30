@@ -108,6 +108,14 @@ export function UsageDock() {
               Refresh
             </button>
           </div>
+          {data.keySet ? (
+            <a href="/ai-settings" className="mb-3 flex items-center justify-between rounded-lg bg-surface px-3 py-2 text-xs text-text-muted hover:bg-brand-primary/5">
+              <span>
+                Using <strong className="text-text">{data.keySet.label}</strong>
+              </span>
+              <span className="font-semibold text-brand-primary">Switch →</span>
+            </a>
+          ) : null}
 
           <div className="flex flex-col gap-4">
             <section>

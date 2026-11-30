@@ -36,6 +36,7 @@ import {
   type SiteLinkPageKey,
 } from "./prompts";
 import { trackedFetch } from "./usage";
+import { envKeyFor, groqKey, groqUsageBucket, KEY_SETS } from "./keys";
 
 export type {
   GeneratedAdCopy,
@@ -75,12 +76,25 @@ export function getClient(model: string): OpenAI {
   // slow call can hold a request open for half an hour with the UI stuck on
   // "Generating…". Fail fast enough to show the user an error instead.
   if (model.startsWith(GROQ_PREFIX)) {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
+    if (!KEY_SETS.some((s) => envKeyFor("GROQ", s.id))) {
       throw new Error("GROQ_API_KEY is not set. Add it to apps/admin/.env.local.");
     }
     if (!groqClient) {
-      groqClient = new OpenAI({ apiKey, baseURL: "https://api.groq.com/openai/v1", timeout: 60_000, maxRetries: 1, fetch: trackedFetch("groq") });
+      // The real key is chosen per request from the active key set (AI Models page), so switching
+      // accounts needs no restart; usage is recorded under that account's bucket.
+      groqClient = new OpenAI({
+        apiKey: "set-per-request",
+        baseURL: "https://api.groq.com/openai/v1",
+        timeout: 60_000,
+        maxRetries: 1,
+        fetch: async (input, init) => {
+          const { key, set } = await groqKey();
+          if (!key) throw new Error(`No Groq key for the active key set. Add GROQ_API_KEY_${set.toUpperCase()} to apps/admin/.env.local.`);
+          const headers = new Headers(init?.headers);
+          headers.set("authorization", `Bearer ${key}`);
+          return trackedFetch(groqUsageBucket(set))(input, { ...init, headers });
+        },
+      });
     }
     return groqClient;
   }

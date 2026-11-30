@@ -9,6 +9,7 @@ import {
   codeDefaultModel,
 } from "@/lib/ai/prompts";
 import { logAudit } from "@/lib/audit";
+import { clearKeySetCache, isKeySet } from "@/lib/ai/keys";
 
 export type ActionState = { error?: string; success?: boolean } | undefined;
 
@@ -31,6 +32,19 @@ export async function updateAiModels(_prevState: ActionState, formData: FormData
   await SiteSetting.findOneAndUpdate({ key: "main" }, { key: "main", aiModels }, { upsert: true });
   await logAudit("settings.aiModels.update", { entityType: "SiteSetting", entityId: "main" });
 
+  revalidatePath("/ai-settings");
+  return { success: true };
+}
+
+/** Switches the whole app to another set of free-tier API keys (Groq + Tavily). */
+export async function updateAiKeySet(_prevState: ActionState, formData: FormData): Promise<ActionState> {
+  const set = String(formData.get("keySet") ?? "");
+  if (!isKeySet(set)) return { error: "Unknown key set." };
+  await connectToDatabase();
+  // Native update: the dev server's cached SiteSetting schema may predate this field.
+  await SiteSetting.collection.updateOne({ key: "main" }, { $set: { aiKeySet: set } }, { upsert: true });
+  clearKeySetCache();
+  await logAudit(`settings.aiKeySet.${set}`, { entityType: "SiteSetting", entityId: "main" });
   revalidatePath("/ai-settings");
   return { success: true };
 }
