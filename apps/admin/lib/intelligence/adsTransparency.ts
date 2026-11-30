@@ -93,7 +93,7 @@ export interface AdvertiserProfileData {
 
 type Json = Record<string, unknown>;
 
-async function rpc(path: string, body: unknown, timeoutMs = 15_000): Promise<Json> {
+async function rpc(path: string, body: unknown, timeoutMs = 15_000, retry = true): Promise<Json> {
   const res = await fetch(`${BASE}${path}?authuser=`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": UA, origin: "https://adstransparency.google.com", referer: "https://adstransparency.google.com/" },
@@ -101,6 +101,12 @@ async function rpc(path: string, body: unknown, timeoutMs = 15_000): Promise<Jso
     signal: AbortSignal.timeout(timeoutMs),
     cache: "no-store",
   });
+  if (res.status === 429 && retry) {
+    // Too many requests in a short time — wait a moment and try once more.
+    await new Promise((r) => setTimeout(r, 2_500));
+    return rpc(path, body, timeoutMs, false);
+  }
+  if (res.status === 429) throw new Error("Google has paused searches from this server for a while (too many in a short time). It usually clears in 15–60 minutes — try again then.");
   if (!res.ok) throw new Error(`Google Ads Transparency Center answered ${res.status}. Try again in a minute.`);
   return JSON.parse(await res.text()) as Json;
 }
@@ -443,14 +449,26 @@ export interface AdvertiserSearchResult {
   accounts: { id: string; name: string; country: string | null; totalAdsLabel: string | null; totalAdsMax: number | null }[];
   /** Websites whose name matches the query (each opens the domain lookup). */
   domains: string[];
+  /** Set when nothing matched the exact spelling and these similar spellings were used instead (e.g. "zareek" → "zeerak"). */
+  similarSpellings?: string[];
 }
 
-/**
- * Advertisers (and websites) whose name matches `query`, e.g. "Zeerak Khan" —
- * the same suggestions as the Transparency Center search box. Up to 25
- * accounts, biggest first.
- */
-export async function searchAdvertisersByName(query: string): Promise<AdvertiserSearchResult> {
+type Account = AdvertiserSearchResult["accounts"][number];
+
+/** Name searches are cached for 10 minutes so repeat searches don't hit Google again (it blocks bursts). */
+const suggestionCache = new Map<string, { at: number; value: { accounts: Account[]; domains: string[] } }>();
+
+async function suggestions(query: string): Promise<{ accounts: Account[]; domains: string[] }> {
+  const key = query.trim().toLowerCase();
+  const hit = suggestionCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value;
+  const value = await fetchSuggestions(query);
+  suggestionCache.set(key, { at: Date.now(), value });
+  if (suggestionCache.size > 500) suggestionCache.delete(suggestionCache.keys().next().value!);
+  return value;
+}
+
+async function fetchSuggestions(query: string): Promise<{ accounts: Account[]; domains: string[] }> {
   const json = await rpc("SearchService/SearchSuggestions", { "1": query, "2": 25, "3": 25 });
   const rows = (json["1"] as Json[] | undefined) ?? [];
   const accounts = rows
@@ -462,8 +480,80 @@ export async function searchAdvertisersByName(query: string): Promise<Advertiser
       country: typeof a["3"] === "string" ? a["3"] : null,
       totalAdsLabel: rangeLabel(get(a, "4", "2")),
       totalAdsMax: Number(get(a, "4", "2", "2")) || null,
-    }))
-    .sort((a, b) => (b.totalAdsMax ?? 0) - (a.totalAdsMax ?? 0));
+    }));
   const domains = rows.map((s) => get(s, "2", "1")).filter((d): d is string => typeof d === "string");
-  return { query, accounts, domains };
+  return { accounts, domains };
+}
+
+/** "Zareek" → "zrk": consonants only, doubled letters collapsed — equal for spellings of the same sound. */
+export function consonantSkeleton(word: string): string {
+  return word
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .replace(/[aeiouy]/g, "")
+    .replace(/(.)\1+/g, "$1");
+}
+
+const VOWEL_OPTIONS = ["a", "e", "ee", "i", "aa", "o", "u"];
+
+/**
+ * Other ways to spell a transliterated name with the same consonants
+ * ("zareek" → "zeerak", "zarak", "zerak", …), most common vowels first.
+ * Only the first two vowel groups are varied, so the list stays short.
+ */
+export function spellingVariants(word: string, max = 30): string[] {
+  const w = word.toLowerCase();
+  const parts = w.match(/[aeiouy]+|[^aeiouy]+/g) ?? [w];
+  const vowelIdx = parts.map((p, i) => (/^[aeiouy]+$/.test(p) ? i : -1)).filter((i) => i >= 0).slice(0, 2);
+  if (!vowelIdx.length) return [];
+  let combos: string[][] = [parts];
+  for (const idx of vowelIdx) {
+    combos = combos.flatMap((c) => VOWEL_OPTIONS.map((v) => c.map((p, i) => (i === idx ? v : p))));
+  }
+  // Most likely mistakes first: the two vowel sounds swapped ("zareek" → "zeerak"), then one vowel changed, then both.
+  const swapped = vowelIdx.length === 2 ? [parts.map((p, i) => (i === vowelIdx[0] ? parts[vowelIdx[1]!]! : i === vowelIdx[1] ? parts[vowelIdx[0]!]! : p)).join("")] : [];
+  const changed = (v: string) => vowelIdx.filter((i) => (v.match(/[aeiouy]+|[^aeiouy]+/g) ?? [])[i] !== parts[i]).length;
+  const rest = combos.map((c) => c.join("")).sort((a, b) => changed(a) - changed(b));
+  return [...new Set([...swapped, ...rest])].filter((v) => v !== w).slice(0, max);
+}
+
+/**
+ * Advertisers (and websites) whose name matches `query`, e.g. "Zeerak Khan" —
+ * the same suggestions as the Transparency Center search box, which only
+ * matches exact word starts. When nothing matches, similar spellings of the
+ * longest word are tried ("zareek" finds "Zeerak"). Up to 25 accounts,
+ * biggest first.
+ */
+export async function searchAdvertisersByName(query: string): Promise<AdvertiserSearchResult> {
+  const exact = await suggestions(query);
+  const sortBySize = (a: Account[]) => a.sort((x, y) => (y.totalAdsMax ?? 0) - (x.totalAdsMax ?? 0));
+  if (exact.accounts.length) return { query, accounts: sortBySize(exact.accounts), domains: exact.domains };
+
+  const words = query.trim().split(/\s+/);
+  const target = [...words].sort((a, b) => b.length - a.length)[0] ?? "";
+  const skeleton = consonantSkeleton(target);
+  if (target.length < 3 || skeleton.length < 2) return { query, accounts: [], domains: exact.domains };
+
+  // Gentle on Google: 3 spellings at a time, most likely first, stopping once some match.
+  const variants = spellingVariants(target, 15);
+  const byId = new Map<string, Account>();
+  const used = new Set<string>();
+  for (let i = 0; i < variants.length && byId.size === 0; i += 3) {
+    const results = await pool(variants.slice(i, i + 3), 3, async (v) => ({ v, r: await suggestions(words.map((w) => (w === target ? v : w)).join(" ")) }));
+    for (const res of results) {
+      if (!res) continue;
+      for (const a of res.r.accounts) {
+        // Keep only names that really contain a word spelled like the query word.
+        if (!a.name.split(/\s+/).some((w) => consonantSkeleton(w) === skeleton)) continue;
+        byId.set(a.id, a);
+        used.add(res.v);
+      }
+    }
+  }
+  return {
+    query,
+    accounts: sortBySize([...byId.values()]).slice(0, 25),
+    domains: exact.domains,
+    similarSpellings: [...used].slice(0, 8),
+  };
 }

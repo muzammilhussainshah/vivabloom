@@ -709,3 +709,26 @@ describe("AI key sets", () => {
     expect(groqUsageBucket("muzammil")).toBe("groq:muzammil");
   });
 });
+
+import { consonantSkeleton, spellingVariants } from "./adsTransparency";
+
+describe("spelling variants for advertiser names", () => {
+  it("matches spellings of the same sound", () => {
+    expect(consonantSkeleton("Zareek")).toBe(consonantSkeleton("Zeerak"));
+    expect(consonantSkeleton("Danish")).toBe(consonantSkeleton("Daanish"));
+    expect(consonantSkeleton("Faizan")).not.toBe(consonantSkeleton("Farhan"));
+  });
+  it("generates the common vowel variants", () => {
+    const v = spellingVariants("zareek");
+    expect(v).toContain("zeerak");
+    expect(v).toContain("zarak");
+    expect(v).not.toContain("zareek");
+    expect(v.length).toBeLessThanOrEqual(30);
+  });
+});
+
+describe("spelling variant order", () => {
+  it("tries the swapped vowels first", () => {
+    expect(spellingVariants("zareek")[0]).toBe("zeerak");
+  });
+});

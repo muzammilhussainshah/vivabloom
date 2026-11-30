@@ -81,6 +81,20 @@ export default async function StoreCheckerPage({ searchParams }: { searchParams:
             </p>
           </div>
           <CheckForm />
+          <form action="/intelligence/advertisers" className="mx-auto flex w-full max-w-xl flex-col items-center gap-2 border-t border-border pt-5 sm:flex-row">
+            <label htmlFor="advertiser-q" className="shrink-0 text-sm font-medium text-text">
+              Find an advertiser
+            </label>
+            <input
+              id="advertiser-q"
+              name="q"
+              placeholder="Name (e.g. Zeerak Khan) or website"
+              className="h-10 w-full flex-1 rounded-xl border border-border bg-white px-3.5 text-sm text-text outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
+            />
+            <button type="submit" className="h-10 shrink-0 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-text hover:bg-surface">
+              Search ads
+            </button>
+          </form>
         </div>
       </header>
 

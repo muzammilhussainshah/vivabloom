@@ -56,7 +56,18 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
       </form>
 
       {raw && !domain && !nameQuery ? <p className="text-sm text-red-700">Type at least 2 letters of a name, or a website like example.com.</p> : null}
-      {error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
+      {error ? (
+        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p>{error}</p>
+          <p className="mt-1">
+            Meanwhile you can search the same library yourself:{" "}
+            <a href="https://adstransparency.google.com/?region=anywhere" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
+              open Google Ads Transparency Center ↗
+            </a>{" "}
+            and type “{raw}” in its search box.
+          </p>
+        </div>
+      ) : null}
       {names ? <NameResults result={names} /> : null}
 
       {result ? (
@@ -121,8 +132,21 @@ function NameResults({ result }: { result: AdvertiserSearchResult }) {
         description="Google Ads accounts whose verified name matches. Accounts with exactly the same name and country are grouped — usually the same person or company."
         aside={<Pill tone="info">{result.accounts.length} accounts</Pill>}
       />
+      {result.similarSpellings?.length ? (
+        <p className="border-b border-border bg-amber-50 px-6 py-3 text-sm text-amber-900">
+          No advertiser is spelled exactly “{result.query}”. Showing similar spellings:{" "}
+          {result.similarSpellings.map((v, i) => (
+            <span key={v}>
+              {i ? ", " : ""}
+              <a href={`/intelligence/advertisers?q=${encodeURIComponent(v)}`} className="font-semibold underline-offset-2 hover:underline">
+                {v}
+              </a>
+            </span>
+          ))}
+        </p>
+      ) : null}
       {list.length === 0 ? (
-        <p className="px-6 py-8 text-sm text-text-muted">No advertiser has that name. Try part of the name, or the company name.</p>
+        <p className="px-6 py-8 text-sm text-text-muted">No advertiser has that name, even with similar spellings. Try another part of the name (e.g. the surname), or the company name.</p>
       ) : (
         <ul className="divide-y divide-border">
           {list.map((g) => {
