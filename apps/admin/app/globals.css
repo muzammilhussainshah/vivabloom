@@ -107,3 +107,88 @@ body {
     box-shadow: none !important;
   }
 }
+
+/*
+ * AI Store Checker hero: slow "aurora" glows, a shimmering border around the
+ * search bar and a pulsing live dot. Motion is off for people who ask for
+ * reduced motion.
+ */
+@keyframes ai-aurora {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -6%, 0) scale(1.12);
+  }
+}
+@keyframes ai-aurora-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-5%, 5%, 0) scale(0.95);
+  }
+}
+@keyframes ai-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+@keyframes ai-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.ai-aurora {
+  animation: ai-aurora 14s ease-in-out infinite;
+}
+.ai-aurora-alt {
+  animation: ai-aurora-alt 18s ease-in-out infinite;
+}
+.ai-shimmer {
+  background-size: 200% 100%;
+  animation: ai-shimmer 6s linear infinite;
+}
+.ai-pulse {
+  animation: ai-pulse 1.8s ease-in-out infinite;
+}
+.ai-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 75%);
+}
+@keyframes ai-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ai-rise {
+  animation: ai-rise 0.45s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-rise,
+  .ai-aurora,
+  .ai-aurora-alt,
+  .ai-shimmer,
+  .ai-pulse {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { AdvertiserProfile, connectToDatabase } from "@monocoupon/db";
 import { imageRead, summarizeReads, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
 import { readImageAds, VisionLimitError } from "@/lib/intelligence/adVision";
+import { updateLatestSnapshot } from "@/lib/intelligence/advertiserStore";
 
 /**
  * Reads the advertiser's still-unread picture ads with AI (Groq vision), as
@@ -44,6 +45,8 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
   } catch (err) {
     stopped = err instanceof VisionLimitError ? err.message : err instanceof Error ? err.message : "Could not read the ads.";
   }
+  // The newly found stores also go into the latest history snapshot.
+  await updateLatestSnapshot({ ...profile, reads, ...summarizeReads(reads, advertiserId) }).catch(() => {});
   const remaining = (profile.imageAds ?? []).filter((a) => !reads[a.creativeId]).length;
   return NextResponse.json({ ok: !stopped, stopped, remaining, total: profile.imageAds?.length ?? 0 });
 }

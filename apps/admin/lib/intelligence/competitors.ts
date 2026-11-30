@@ -1,6 +1,7 @@
 import { AdvertiserProfile, CompetitorAlert, CompetitorWatch, connectToDatabase, StoreCheck } from "@monocoupon/db";
 import { fetchAdvertiserProfile, imageRead, summarizeReads, type AdvertiserProfileData } from "./adsTransparency";
 import { readImageAds } from "./adVision";
+import { saveAdvertiserProfile } from "./advertiserStore";
 
 /**
  * Competitor intelligence built only from free data: the public Google Ads
@@ -79,7 +80,7 @@ export async function scanCompetitor(advertiserId: string): Promise<{ started: n
     next = { ...next, reads, ...summarizeReads(reads, advertiserId) };
   }
 
-  await AdvertiserProfile.updateOne({ advertiserId }, { $set: { name: next.name, data: next, fetchedAt: new Date() } }, { upsert: true });
+  await saveAdvertiserProfile(next); // latest profile + a history snapshot
   await CompetitorWatch.updateOne({ advertiserId }, { $set: { name: next.name, country: next.country, lastScanAt: new Date(), lastError: null } });
   if (!prev) return { started: 0, stopped: 0 }; // first read is the baseline
 

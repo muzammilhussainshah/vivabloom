@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/client";
 import { FoundStoresTable, type ShownStore } from "./FoundStoresTable";
 import { selectClass } from "./ui";
+import { AiBadge, Spark } from "./aiStyle";
 
 /** The shortlist: stores you starred, with everything known about each, a private note, and one click to check them. */
 export function ShortlistPanel({ stores }: { stores: ShownStore[] }) {
@@ -38,6 +39,7 @@ export function ShortlistPanel({ stores }: { stores: ShownStore[] }) {
   if (stores.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-white px-6 py-14 text-center">
+        <Spark className="mx-auto mb-2 h-6 w-6 text-emerald-500" />
         <p className="text-base font-semibold text-text">Your shortlist is empty</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-text-muted">
           Tap the ☆ star on any store — in{" "}
@@ -53,8 +55,10 @@ export function ShortlistPanel({ stores }: { stores: ShownStore[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-text-muted">
-          {stores.length} shortlisted · {unchecked} not checked yet
+        <p className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <span className="font-semibold text-text">{stores.length} shortlisted</span>
+          <span>· {unchecked} not checked yet</span>
+          {sort === "lead" ? <AiBadge>AI-ranked by opportunity</AiBadge> : null}
         </p>
         <div className="w-44">
           <Select value={sort} onChange={(e) => setSort(e.target.value as "added" | "lead")} aria-label="Sort shortlist" className={selectClass}>

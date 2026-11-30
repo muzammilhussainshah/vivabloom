@@ -29,3 +29,5 @@ export * from "./StoreShortlist";
 export * from "./AdvertiserProfile";
 export * from "./CompetitorWatch";
 export * from "./CompetitorAlert";
+export * from "./AdvertiserSnapshot";
+export * from "./AdLookupCache";

@@ -732,3 +732,34 @@ describe("spelling variant order", () => {
     expect(spellingVariants("zareek")[0]).toBe("zeerak");
   });
 });
+
+import { decide, diffProfiles } from "./competitors";
+import { snapshotChanges } from "./advertiserStore";
+
+describe("competitor watch", () => {
+  const prof = (checkedAt: string, brands: { brand: string; lastShown: string }[]) =>
+    ({ advertiserId: "AR1", name: "X", checkedAt, brands: brands.map((b) => ({ ...b, ads: 1, firstShown: "2026-01-01", headline: "", domain: null })) }) as never;
+
+  it("finds stores started and stopped between two reads", () => {
+    const prev = prof("2026-11-01T00:00:00Z", [{ brand: "Halo Collar", lastShown: "2026-10-31" }, { brand: "Aosom", lastShown: "2026-10-31" }]);
+    const next = prof("2026-11-20T00:00:00Z", [{ brand: "Halo Collar", lastShown: "2026-11-05" }, { brand: "Aosom", lastShown: "2026-11-19" }, { brand: "Momcozy", lastShown: "2026-11-19" }]);
+    const d = diffProfiles(prev, next);
+    expect(d.started.map((b) => b.brand)).toEqual(["Momcozy"]);
+    expect(d.stopped.map((b) => b.brand)).toEqual(["Halo Collar"]);
+  });
+
+  it("makes the Go / Check / Wait / Avoid call", () => {
+    const base = { advertisers: [], banSignal: false, liveCount: 2, longestRunDays: 200, check: { id: "1", tone: "good", verdict: "good", bottomLine: null } };
+    expect(decide(base).decision).toBe("go");
+    expect(decide({ ...base, check: null }).decision).toBe("check");
+    expect(decide({ ...base, liveCount: 0 }).decision).toBe("wait");
+    expect(decide({ ...base, banSignal: true }).decision).toBe("avoid");
+    expect(decide({ ...base, check: { ...base.check, tone: "bad" } }).decision).toBe("avoid");
+  });
+
+  it("shows what changed between history snapshots", () => {
+    const snap = (keys: string[]) => ({ takenAt: "", totalAdsLabel: null, adsLoaded: 0, brandCount: 0, liveBrandCount: 0, domainCount: 0, brands: keys.map((k) => ({ brand: k, key: k.toLowerCase(), firstShown: "", lastShown: "", ads: 1, live: true })) });
+    expect(snapshotChanges(snap(["A", "C"]), snap(["A", "B"]))).toEqual({ added: ["C"], removed: ["B"] });
+    expect(snapshotChanges(snap(["A"]), undefined)).toEqual({ added: [], removed: [] });
+  });
+});

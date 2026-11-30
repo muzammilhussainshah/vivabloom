@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdvertiserProfile, connectToDatabase, StoreCheck } from "@monocoupon/db";
+import { AdvertiserProfile, CompetitorWatch, connectToDatabase, StoreCheck } from "@monocoupon/db";
 import { BackButton, buttonStyles } from "@/components/ui";
 import { ApiLoadButton } from "@/components/intelligence/ApiLoadButton";
 import { AdvertiserBrands, unreadPictures } from "@/components/intelligence/AdvertiserBrands";
+import { AdvertiserHistory } from "@/components/intelligence/AdvertiserHistory";
+import { WatchButton } from "@/components/intelligence/CompetitorControls";
 import { Card, Pill, SectionHeader, timeAgo } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
 import { creativeUrl, summarizeReads, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
@@ -32,6 +34,7 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
   // Profiles saved before store names were read from headlines are reloaded once.
   const p = saved?.brands && saved.imageAds ? saved : null;
   const endpoint = `/api/intelligence/advertisers/${advertiserId}`;
+  const watching = Boolean(await CompetitorWatch.exists({ advertiserId }));
 
   // Which of their websites you've already checked.
   const sites = (p?.domains ?? []).map((d) => ({ ...d, root: registrableDomain(d.domain) ?? d.domain }));
@@ -74,7 +77,8 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
                 </a>
               </div>
             </div>
-            <div className="flex items-center gap-2" data-print-hide>
+            <div className="flex flex-wrap items-center gap-2" data-print-hide>
+              <WatchButton ids={[advertiserId]} watching={watching} />
               <a href={`/intelligence/advertisers/report?ids=${advertiserId}`} className={buttonStyles.secondary} title="Opens a print-ready report — choose “Save as PDF”">
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 15.5h12" /></svg>
                 Download PDF
@@ -181,6 +185,8 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
               ))}
             </div>
           </Card>
+
+          <AdvertiserHistory advertiserId={advertiserId} />
 
           {p.otherAccounts.length ? (
             <Card>

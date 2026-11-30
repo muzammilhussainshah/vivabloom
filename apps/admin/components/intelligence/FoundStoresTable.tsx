@@ -6,6 +6,7 @@ import type { DiscoveredStore } from "@/lib/intelligence/discover";
 import { Pill, VerdictPill, formatMoney, hostAndPath } from "./ui";
 import { StoreLogo } from "./StoreLogo";
 import { ShortlistButton } from "./ShortlistButton";
+import { AI_ROW_HOVER, AI_TABLE, AI_TABLE_HEADER, AiHeaderLine, AiRowAccent, ScoreRing, Spark } from "./aiStyle";
 
 /** The admin's own note on a shortlisted store; saved when the field loses focus. */
 function MemoField({ name, domain, initial }: { name: string; domain: string | null; initial: string }) {
@@ -51,6 +52,7 @@ export const BAND_META = {
 } as const;
 export const TIER_LABEL = { very_high: "Very popular", high: "Popular", medium: "Mid-size", low: "Small", unranked: "Not in top 1M" } as const;
 export const BAND_TEXT = { strong: "text-emerald-600", promising: "text-sky-600", weak: "text-slate-500", avoid: "text-red-600" } as const;
+const BAND_RING = { strong: "#10b981", promising: "#0ea5e9", weak: "#94a3b8", avoid: "#ef4444" } as const;
 /** One column template shared by the header and every row so columns line up. */
 export const FIND_GRID = "md:grid-cols-[24px_minmax(0,1.7fr)_150px_minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.7fr)_150px] grid-cols-[minmax(0,1fr)_auto_auto]";
 export const MAX_BATCH = 10;
@@ -80,25 +82,27 @@ export function FoundStoresTable({
   const [expanded, setExpanded] = useState<string[]>([]);
   const selectable = Boolean(picked && onPick);
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04),0_8px_24px_-12px_rgba(16,24,20,0.08)]">
-      <div className={`hidden gap-4 border-b border-border bg-surface/70 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-text-muted md:grid ${FIND_GRID}`}>
+    <div className={AI_TABLE}>
+      <div className={`${AI_TABLE_HEADER} ${FIND_GRID}`}>
+        <AiHeaderLine />
         <span />
         <span>Store</span>
-        <span>Opportunity</span>
+        <span className="flex items-center gap-1"><Spark className="h-3 w-3 text-emerald-300" />AI opportunity</span>
         <span>Network · Commission</span>
         <span>Popularity</span>
         <span>Their ad rules</span>
         <span />
       </div>
       <ul className="divide-y divide-border">
-        {stores.map((s) => {
+        {stores.map((s, index) => {
           const key = s.domain ?? s.name;
           const isOpen = expanded.includes(key);
           const w = s.warning;
           const lost = s.yours && s.yours.lostCents > 0;
           return (
-            <li key={key} className={isOpen ? "bg-surface/40" : undefined}>
-              <div className={`grid items-center gap-x-4 gap-y-2 px-4 py-3.5 ${FIND_GRID}`}>
+            <li key={key} className={`ai-rise group/row relative ${isOpen ? "bg-emerald-50/40" : ""}`} style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}>
+              <AiRowAccent />
+              <div className={`grid items-center gap-x-4 gap-y-2 px-4 py-3.5 ${AI_ROW_HOVER} ${FIND_GRID}`}>
                 <div className="hidden md:block">
                   {selectable && !s.check && (
                     <input
@@ -128,7 +132,7 @@ export function FoundStoresTable({
                 <div className="flex items-center gap-2.5">
                   {s.lead ? (
                     <>
-                      <span className={`w-9 text-xl font-bold tabular-nums ${BAND_TEXT[s.lead.band]}`}>{s.lead.score}</span>
+                      <ScoreRing value={s.lead.score} color={BAND_RING[s.lead.band]} textClass={BAND_TEXT[s.lead.band]} title={`Opportunity ${s.lead.score}/100`} />
                       <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${BAND_META[s.lead.band].cls}`}>{BAND_META[s.lead.band].label}</span>
                     </>
                   ) : (

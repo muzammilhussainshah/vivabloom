@@ -9,6 +9,7 @@ import { RESEARCH_CATEGORIES, RESEARCH_COUNTRIES, STORE_CHECK_STEPS, getResearch
 import { Select, Spinner } from "@/components/ui/client";
 import type { DiscoveryHistoryItem, HiddenStore } from "@/lib/intelligence/discover";
 import { fieldLabelClass, inputClass, selectClass, timeAgo } from "./ui";
+import { AI_FRAME } from "./aiStyle";
 import { FoundStoresTable, MAX_BATCH, type ShownStore } from "./FoundStoresTable";
 
 
@@ -240,52 +241,54 @@ export function DiscoverPanel({ history, view, totalFound, pendingEnrich }: { hi
 
   return (
     <div className="flex flex-col gap-5">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const d = new FormData(e.currentTarget);
-          void search({ country: String(d.get("country")), category: String(d.get("category")), keyword: String(d.get("keyword") ?? "").trim() || null });
-        }}
-        className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,20,0.04)] md:p-5"
-      >
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-end">
-          <label className={fieldLabelClass}>
-            Market
-            <Select name="country" defaultValue={view?.params?.country ?? "us"} className={selectClass}>
-              {RESEARCH_COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className={fieldLabelClass}>
-            Category
-            <Select name="category" defaultValue={view?.params?.category ?? RESEARCH_CATEGORIES[0]} className={selectClass}>
-              {RESEARCH_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className={fieldLabelClass}>
-            <span>
-              Focus <span className="font-normal">(optional)</span>
-            </span>
-            <input name="keyword" maxLength={80} placeholder="e.g. cat water fountain, collagen" className={inputClass} />
-          </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-brand-primary px-5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-70"
-          >
-            {busy && <Spinner />}
-            {busy ? "Searching…" : "Find stores"}
-          </button>
-        </div>
-        <p className="text-xs text-text-muted">A search you&apos;ve run before opens from history for free. Only a new market/category/focus uses web-search credits (about 3).</p>
-      </form>
+      <div className={AI_FRAME}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const d = new FormData(e.currentTarget);
+            void search({ country: String(d.get("country")), category: String(d.get("category")), keyword: String(d.get("keyword") ?? "").trim() || null });
+          }}
+          className="flex flex-col gap-3 rounded-[15px] bg-white p-4 md:p-5"
+        >
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-end">
+            <label className={fieldLabelClass}>
+              Market
+              <Select name="country" defaultValue={view?.params?.country ?? "us"} className={selectClass}>
+                {RESEARCH_COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className={fieldLabelClass}>
+              Category
+              <Select name="category" defaultValue={view?.params?.category ?? RESEARCH_CATEGORIES[0]} className={selectClass}>
+                {RESEARCH_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className={fieldLabelClass}>
+              <span>
+                Focus <span className="font-normal">(optional)</span>
+              </span>
+              <input name="keyword" maxLength={80} placeholder="e.g. cat water fountain, collagen" className={inputClass} />
+            </label>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-brand-primary px-5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-70"
+            >
+              {busy && <Spinner />}
+              {busy ? "Searching…" : "Find stores"}
+            </button>
+          </div>
+          <p className="text-xs text-text-muted">A search you&apos;ve run before opens from history for free. Only a new market/category/focus uses web-search credits (about 3).</p>
+        </form>
+      </div>
 
       {error && (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -411,7 +414,8 @@ export function DiscoverPanel({ history, view, totalFound, pendingEnrich }: { hi
                   </div>
                 )}
 
-                <div className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-3 shadow-[0_1px_2px_rgba(16,24,20,0.04)]">
+                <div className={AI_FRAME}>
+                <div className="flex flex-col gap-3 rounded-[15px] bg-white p-3">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="inline-flex h-10 w-full items-center gap-1 rounded-[10px] bg-surface p-1 ring-1 ring-inset ring-border lg:w-auto" role="group" aria-label="Show stores">
                       {(
@@ -519,6 +523,7 @@ export function DiscoverPanel({ history, view, totalFound, pendingEnrich }: { hi
                       )}
                     </div>
                   </div>
+                </div>
                 </div>
 
                 {batch && (

@@ -6,30 +6,51 @@ import { fetchStoreAdvertisers, searchAdvertisersByName, type AdvertiserSearchRe
 import { runLength, shortDay } from "@/lib/intelligence/adDates";
 import { CountryFlag } from "@/components/intelligence/CountryFlag";
 import { parseStoreInput } from "@/lib/intelligence/domain";
+import { cachedLookup, staleLookup } from "@/lib/intelligence/advertiserStore";
+import { timeAgo } from "@/components/intelligence/ui";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export const metadata: Metadata = { title: "Advertiser lookup · Store Checker" };
 
 /**
- * Look up any website (a competitor coupon site, or a store you haven't
- * checked) and see who runs Google ads that land on it. Live, free, not saved.
+ * Look up an advertiser by name, or any website (a competitor coupon site,
+ * or a store you haven't checked) to see who runs Google ads landing on it.
+ * Results are saved for a day (AdLookupCache); "Refresh" asks Google again,
+ * and when Google is blocking, the last saved result is shown instead.
  */
-export default async function AdvertiserLookupPage({ searchParams }: { searchParams: Promise<{ domain?: string; q?: string }> }) {
+export default async function AdvertiserLookupPage({ searchParams }: { searchParams: Promise<{ domain?: string; q?: string; refresh?: string }> }) {
   const sp = await searchParams;
   const raw = (sp.q ?? sp.domain ?? "").trim().slice(0, 120);
   const parsed = raw ? parseStoreInput(raw) : null;
   const domain = parsed?.kind === "url" ? parsed.domain : null;
   const nameQuery = parsed?.kind === "name" && parsed.name.length >= 2 ? parsed.name : null;
 
+  const force = sp.refresh === "1";
+  const cacheKey = domain ? `domain:${domain}` : nameQuery ? `name:${nameQuery.toLowerCase()}` : null;
+
   let result: StoreAdvertisersResult | null = null;
   let names: AdvertiserSearchResult | null = null;
   let error: string | null = null;
-  try {
-    if (domain) result = await fetchStoreAdvertisers({ domain, brand: domain.split(".")[0]!, market: null });
-    if (nameQuery) names = await searchAdvertisersByName(nameQuery);
-  } catch (err) {
-    error = err instanceof Error ? err.message : "Could not reach the Google Ads Transparency Center.";
+  let saved: { fetchedAt: string; fromCache: boolean; stale?: boolean } | null = null;
+  if (cacheKey) {
+    try {
+      const hit = domain
+        ? await cachedLookup(cacheKey, () => fetchStoreAdvertisers({ domain, brand: domain.split(".")[0]!, market: null }), { force })
+        : await cachedLookup(cacheKey, () => searchAdvertisersByName(nameQuery!), { force });
+      if (domain) result = hit.data as StoreAdvertisersResult;
+      else names = hit.data as AdvertiserSearchResult;
+      saved = { fetchedAt: hit.fetchedAt, fromCache: hit.fromCache };
+    } catch (err) {
+      error = err instanceof Error ? err.message : "Could not reach the Google Ads Transparency Center.";
+      // Google is blocking or down — fall back to the last saved result, however old.
+      const old = await staleLookup<StoreAdvertisersResult | AdvertiserSearchResult>(cacheKey).catch(() => null);
+      if (old) {
+        if (domain) result = old.data as StoreAdvertisersResult;
+        else names = old.data as AdvertiserSearchResult;
+        saved = { fetchedAt: old.fetchedAt, fromCache: true, stale: true };
+      }
+    }
   }
 
   return (
@@ -56,6 +77,16 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
       </form>
 
       {raw && !domain && !nameQuery ? <p className="text-sm text-red-700">Type at least 2 letters of a name, or a website like example.com.</p> : null}
+      {saved ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          <span>
+            {saved.stale ? "Showing the last saved result" : saved.fromCache ? "Saved result" : "Fresh from Google"} · {timeAgo(saved.fetchedAt)}
+          </span>
+          <a href={`/intelligence/advertisers?q=${encodeURIComponent(raw)}&refresh=1`} className="font-semibold text-brand-primary hover:underline">
+            ↻ Refresh from Google
+          </a>
+        </p>
+      ) : null}
       {error ? (
         <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
           <p>{error}</p>

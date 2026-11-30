@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { AdvertiserProfile, connectToDatabase, StoreCheck } from "@monocoupon/db";
+import { AdvertiserProfile, CompetitorWatch, connectToDatabase, StoreCheck } from "@monocoupon/db";
 import { BackButton, buttonStyles } from "@/components/ui";
 import { Card, Pill, SectionHeader } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
 import { CountryFlag } from "@/components/intelligence/CountryFlag";
 import { LoadProfiles } from "@/components/intelligence/LoadProfiles";
+import { WatchButton } from "@/components/intelligence/CompetitorControls";
 import { AdvertiserBrands, unreadPictures } from "@/components/intelligence/AdvertiserBrands";
 import { summarizeReads, type AdvertiserProfileData } from "@/lib/intelligence/adsTransparency";
 import { runLength, shortDay } from "@/lib/intelligence/adDates";
@@ -23,6 +24,7 @@ export default async function AdvertiserGroupPage({ searchParams }: { searchPara
   const docs = ids.length ? await AdvertiserProfile.find({ advertiserId: { $in: ids } }).lean() : [];
   // Profiles saved before store names were read from headlines count as missing (reloaded once).
   const profiles = docs.map((d) => d.data as AdvertiserProfileData).filter((p) => Boolean(p?.brands && p.imageAds));
+  const watchedCount = ids.length ? await CompetitorWatch.countDocuments({ advertiserId: { $in: ids } }) : 0;
   const missing = ids.filter((id) => !profiles.some((p) => p.advertiserId === id));
 
   // Merge websites across accounts.
@@ -80,7 +82,8 @@ export default async function AdvertiserGroupPage({ searchParams }: { searchPara
           ) : null}
         </div>
         {profiles.length && !missing.length ? (
-          <div className="flex items-center gap-2" data-print-hide>
+          <div className="flex flex-wrap items-center gap-2" data-print-hide>
+            <WatchButton ids={ids} watching={watchedCount === ids.length} />
             <a href={`/intelligence/advertisers/report?ids=${ids.join(",")}`} className={buttonStyles.secondary} title="Opens a print-ready report — choose “Save as PDF”">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 15.5h12" /></svg>
               Download PDF

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connectToDatabase, StoreCheck } from "@monocoupon/db";
+import { AdvertiserProfile, CompetitorAlert, CompetitorWatch, connectToDatabase, StoreCheck } from "@monocoupon/db";
 import { STORE_CHECK_STEPS, getResearchCountry } from "@monocoupon/validation";
 import { PageShell } from "@/components/ui";
 import { ShortlistPanel } from "@/components/intelligence/ShortlistPanel";
 import { StoreList } from "@/components/intelligence/StoreList";
-import { CheckForm } from "@/components/intelligence/CheckForm";
+import { AiHero } from "@/components/intelligence/AiHero";
+import { AiTabs } from "@/components/intelligence/AiTabs";
 import { DiscoverPanel, type DiscoverView } from "@/components/intelligence/DiscoverPanel";
 import { timeAgo } from "@/components/intelligence/ui";
 import { toView } from "@/lib/intelligence/runner";
@@ -44,11 +45,17 @@ async function loadFindTab(searchId: string | undefined): Promise<{ history: Awa
   return { history, view, totalFound: all.length, pending };
 }
 
-export default async function StoreCheckerPage({ searchParams }: { searchParams: Promise<{ tab?: string; search?: string }> }) {
-  const { tab: rawTab, search } = await searchParams;
+export default async function StoreCheckerPage({ searchParams }: { searchParams: Promise<{ tab?: string; search?: string; check?: string }> }) {
+  const { tab: rawTab, search, check: prefill } = await searchParams;
   const tab = rawTab === "find" ? "find" : rawTab === "shortlist" ? "shortlist" : rawTab === "avoid" ? "avoid" : rawTab === "archived" ? "archived" : "checked";
   await connectToDatabase();
-  const [shortlistCount, shortlistStores] = await Promise.all([countShortlist(), tab === "shortlist" ? getShortlistStores() : Promise.resolve(null)]);
+  const [shortlistCount, shortlistStores, newAlerts, advertiserCount, watchedCount] = await Promise.all([
+    countShortlist(),
+    tab === "shortlist" ? getShortlistStores() : Promise.resolve(null),
+    CompetitorAlert.countDocuments({ seen: false }).catch(() => 0),
+    AdvertiserProfile.countDocuments({}).catch(() => 0),
+    CompetitorWatch.countDocuments({}).catch(() => 0),
+  ]);
   const [docs, find] = await Promise.all([
     StoreCheck.find({}).sort({ updatedAt: -1 }).limit(300).lean(),
     tab === "find" ? loadFindTab(search) : Promise.resolve(null),
@@ -68,73 +75,12 @@ export default async function StoreCheckerPage({ searchParams }: { searchParams:
 
   return (
     <PageShell>
-      <header className="rounded-3xl border border-border bg-gradient-to-b from-white to-surface/60 px-5 py-7 shadow-[0_1px_2px_rgba(16,24,20,0.04)] md:px-10 md:py-10">
-        <div className="mx-auto flex max-w-4xl flex-col gap-6">
-          <div className="text-center">
-            <p className="inline-flex items-center gap-2 rounded-full bg-brand-primary/10 px-3 py-1 text-xs font-semibold text-brand-primary">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true" />
-              AI Store Checker
-            </p>
-            <h1 className="mt-3 text-[26px] font-semibold leading-tight tracking-tight text-text md:text-4xl">Is this store worth promoting?</h1>
-            <p className="mx-auto mt-2 max-w-2xl text-sm text-text-muted md:text-base">
-              Trust verdict, affiliate terms, Google Ads rules for your setup and the most popular products — every finding backed by a quoted source.
-            </p>
-          </div>
-          <CheckForm />
-          <form action="/intelligence/advertisers" className="mx-auto flex w-full max-w-xl flex-col items-center gap-2 border-t border-border pt-5 sm:flex-row">
-            <label htmlFor="advertiser-q" className="shrink-0 text-sm font-medium text-text">
-              Find an advertiser
-            </label>
-            <input
-              id="advertiser-q"
-              name="q"
-              placeholder="Name (e.g. Zeerak Khan) or website"
-              className="h-10 w-full flex-1 rounded-xl border border-border bg-white px-3.5 text-sm text-text outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
-            />
-            <button type="submit" className="h-10 shrink-0 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-text hover:bg-surface">
-              Search ads
-            </button>
-          </form>
-        </div>
-      </header>
+      <AiHero
+        prefill={prefill?.slice(0, 120)}
+        stats={{ checked: live.length, promote: promote.length, advertisers: advertiserCount, watched: watchedCount, newAlerts }}
+      />
 
-      <nav className="flex items-center gap-1 overflow-x-auto border-b border-border" aria-label="Store Checker sections">
-        {(
-          [
-            ["find", "Find new stores", "/intelligence?tab=find", null],
-            ["shortlist", "Shortlist", "/intelligence?tab=shortlist", shortlistCount],
-            ["checked", "Stores to promote", "/intelligence", promote.length],
-            ["avoid", "Risky / avoid", "/intelligence?tab=avoid", avoid.length],
-            ["archived", "Archived", "/intelligence?tab=archived", archived.length],
-          ] as const
-        ).map(([key, label, href, count]) => (
-          <Link
-            key={key}
-            href={href}
-            aria-current={tab === key ? "page" : undefined}
-            className={`-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
-              tab === key
-                ? key === "avoid"
-                  ? "border-red-500 text-red-700"
-                  : "border-brand-primary text-brand-primary"
-                : "border-transparent text-text-muted hover:text-text"
-            }`}
-          >
-            {key === "avoid" && <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />}
-            {key === "shortlist" && <span className="text-amber-500" aria-hidden="true">★</span>}
-            {label}
-            {count != null && count > 0 && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
-                  key === "avoid" ? "bg-red-50 text-red-700" : tab === key ? "bg-brand-primary/10" : "bg-border/60 text-text-muted"
-                }`}
-              >
-                {count}
-              </span>
-            )}
-          </Link>
-        ))}
-      </nav>
+      <AiTabs active={tab} counts={{ shortlist: shortlistCount, promote: promote.length, avoid: avoid.length, archived: archived.length, alerts: newAlerts }} />
 
       {tab === "shortlist" ? (
         <ShortlistPanel stores={shortlistStores ?? []} />
