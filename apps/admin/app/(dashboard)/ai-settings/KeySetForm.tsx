@@ -34,7 +34,7 @@ export function KeySetForm({ sets, active }: { sets: KeySetOption[]; active: str
           Which account&apos;s free keys every AI job and web search uses. When one account&apos;s daily limits run out, switch to the other — it takes effect right away.
         </p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="API key set">
+      <div className="grid gap-2" role="radiogroup" aria-label="API key set">
         {sets.map((s) => {
           const on = selected === s.id;
           const ready = s.groq && s.tavily;
@@ -45,8 +45,8 @@ export function KeySetForm({ sets, active }: { sets: KeySetOption[]; active: str
             >
               <span className="flex items-center gap-2">
                 <input type="radio" name="keySet" value={s.id} checked={on} onChange={() => setSelected(s.id)} className="accent-[var(--brand-primary)]" />
-                <span className="text-sm font-semibold">{s.label}</span>
-                {s.id === active ? <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">In use</span> : null}
+                <span className="min-w-0 break-all text-sm font-semibold">{s.label}</span>
+                {s.id === active ? <span className="ml-auto shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">In use</span> : null}
               </span>
               <span className="flex gap-3 pl-6 text-xs">
                 <span className={s.groq ? "text-emerald-700" : "text-red-700"}>{s.groq ? "✓" : "✕"} Groq</span>

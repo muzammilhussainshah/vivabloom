@@ -680,7 +680,7 @@ describe("brand casing", () => {
   });
 });
 
-import { envKeyFor, groqUsageBucket } from "@/lib/ai/keys";
+import { envKeyFor, groqUsageBucket, keySets } from "@/lib/ai/keys";
 
 describe("AI key sets", () => {
   it("uses the set's own key, else the plain fallback", () => {
@@ -692,8 +692,20 @@ describe("AI key sets", () => {
     expect(envKeyFor("GROQ", "abdullah")).toBe("plain");
     process.env = saved;
   });
+  it("lists the sets declared in the environment with their email labels", () => {
+    const saved = { ...process.env };
+    for (const k of Object.keys(process.env)) if (k.startsWith("AI_KEYSET_")) delete process.env[k];
+    expect(keySets()).toEqual([{ id: "default", label: "Default keys" }]);
+    process.env.AI_KEYSET_ABDULLAH1_LABEL = "a1@example.com";
+    process.env.AI_KEYSET_MUZAMMIL_LABEL = "m@example.com";
+    expect(keySets()).toEqual([
+      { id: "abdullah1", label: "a1@example.com" },
+      { id: "muzammil", label: "m@example.com" },
+    ]);
+    process.env = saved;
+  });
   it("keeps usage per account", () => {
-    expect(groqUsageBucket("abdullah")).toBe("groq");
+    expect(groqUsageBucket("default")).toBe("groq");
     expect(groqUsageBucket("muzammil")).toBe("groq:muzammil");
   });
 });

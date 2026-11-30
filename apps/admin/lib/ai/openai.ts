@@ -36,7 +36,7 @@ import {
   type SiteLinkPageKey,
 } from "./prompts";
 import { trackedFetch } from "./usage";
-import { envKeyFor, groqKey, groqUsageBucket, KEY_SETS } from "./keys";
+import { envKeyFor, groqKey, groqUsageBucket, keySets } from "./keys";
 
 export type {
   GeneratedAdCopy,
@@ -76,7 +76,7 @@ export function getClient(model: string): OpenAI {
   // slow call can hold a request open for half an hour with the UI stuck on
   // "Generating…". Fail fast enough to show the user an error instead.
   if (model.startsWith(GROQ_PREFIX)) {
-    if (!KEY_SETS.some((s) => envKeyFor("GROQ", s.id))) {
+    if (!keySets().some((s) => envKeyFor("GROQ", s.id))) {
       throw new Error("GROQ_API_KEY is not set. Add it to apps/admin/.env.local.");
     }
     if (!groqClient) {
