@@ -554,3 +554,61 @@ describe("trafficInsights", () => {
     expect(trafficInsights({ ...mk([1, 2]), listed: false, rank: null })).toBeNull();
   });
 });
+
+import { displayDomainFromScript, parseCreative } from "./adsTransparency";
+import { flag, runLength } from "./adDates";
+
+describe("ads transparency parsing", () => {
+  it("reads a creative from the search response", () => {
+    const c = parseCreative({
+      "1": "AR01886734568552136705",
+      "2": "CR15587658467307945985",
+      "3": { "3": { "2": '<img src="https://tpc.googlesyndication.com/archive/simgad/123" height="181" width="400">' } },
+      "4": 1,
+      "6": { "1": "1781551765" },
+      "7": { "1": "1795998763" },
+      "12": "PATRONUM WEB PRIVATE LIMITED",
+      "13": 7,
+      "14": "transparentlabs.com",
+    })!;
+    expect(c.advertiserName).toBe("PATRONUM WEB PRIVATE LIMITED");
+    expect(c.imageUrl).toBe("https://tpc.googlesyndication.com/archive/simgad/123");
+    expect(c.firstShown).toBe("2026-06-15");
+    expect(c.domain).toBe("transparentlabs.com");
+    expect(c.advertiserAdCount).toBe(7);
+    expect(parseCreative({ "1": 5 })).toBeNull();
+  });
+
+  it("finds the display domain in a text ad script, skipping business names", () => {
+    const script = "x\u003cdiv\u003e\u2066Her Fantasy Box\u2069\u003c/div\u003e css{a:b} \u2066www.GamsGo.com\u2069\\\\";
+    expect(displayDomainFromScript(script)).toBe("gamsgo.com");
+    expect(displayDomainFromScript("nothing here")).toBeNull();
+  });
+
+  it("formats run lengths and flags", () => {
+    expect(runLength("2026-11-01", "2026-11-12")).toBe("12 days");
+    expect(runLength("2026-01-01", "2026-07-01")).toBe("6 months");
+    expect(runLength("2022-08-13", "2026-11-30")).toBe("4 yrs 4 mo");
+    expect(runLength(null, "2026-01-01")).toBe("—");
+    expect(flag("in")).toBe("🇮🇳");
+    expect(flag(null)).toBe("");
+  });
+});
+
+import { advertiserRole, type StoreAdvertiser } from "./adsTransparency";
+
+describe("advertiserRole", () => {
+  const adv = (id: string, ads: number, first: string, last: string, likelyStore = false): StoreAdvertiser => ({
+    id, name: id, country: null, adsForStore: ads, firstShown: first, lastShown: last, active: true, likelyStore, samples: [], totalAdsLabel: null,
+  });
+  it("treats the dominant long-running account as probably the store", () => {
+    const all = [adv("big", 115, "2022-08-13", "2026-11-30"), adv("a", 30, "2026-05-05", "2026-07-01"), adv("b", 4, "2026-11-27", "2026-11-30")];
+    expect(advertiserRole(all[0]!, all)).toBe("probably_store");
+    expect(advertiserRole(all[1]!, all)).toBe("affiliate");
+  });
+  it("prefers a brand-name match and never guesses alongside it", () => {
+    const all = [adv("big", 115, "2022-08-13", "2026-11-30"), adv("brand", 3, "2026-01-01", "2026-11-30", true)];
+    expect(advertiserRole(all[1]!, all)).toBe("store");
+    expect(advertiserRole(all[0]!, all)).toBe("affiliate");
+  });
+});

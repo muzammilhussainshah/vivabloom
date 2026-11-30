@@ -13,6 +13,7 @@ import { Pill, isOlderThanDays, timeAgo } from "@/components/intelligence/ui";
 import { toView } from "@/lib/intelligence/runner";
 import { allNetworks } from "@/lib/intelligence/rows";
 import { CityDemandSection } from "./CityDemandSection";
+import { AdvertisersSection } from "./AdvertisersSection";
 import { getShortlistMatcher } from "@/lib/intelligence/discover";
 import { getPersonalRecord } from "@/lib/intelligence/personal";
 import { getTrafficPeers } from "@/lib/intelligence/trafficPeers";
@@ -36,6 +37,7 @@ const NAV = [
   ["products", "Products"],
   ["cities", "City demand"],
   ["traffic", "Traffic"],
+  ["advertisers", "Advertisers"],
   ["ads", "Google Ads rules"],
   ["program", "Affiliate program"],
   ["reputation", "Reputation"],
@@ -116,6 +118,7 @@ export default async function StoreCheckReportPage({ params }: { params: Promise
       <ProductsSection check={check} />
       <CityDemandSection check={check} />
       <TrafficSection check={check} peers={peers} />
+      <AdvertisersSection check={check} />
       <AdsRulesSection check={check} />
       <ProgramSection check={check} />
       <ReputationSection check={check} />

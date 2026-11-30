@@ -286,6 +286,8 @@ export interface StoreCheckView {
   lastCheckedAt: string | null;
   /** City-level search demand, loaded on request (needs Google Ads). */
   cityDemand: CityDemandResult | null;
+  /** Who runs Google ads landing on the store (Google Ads Transparency Center), loaded on request. */
+  adIntel: import("./adsTransparency").StoreAdvertisersResult | null;
   /** Saved category, or inferred from the store's text when none was set. */
   category: string | null;
   archived: boolean;

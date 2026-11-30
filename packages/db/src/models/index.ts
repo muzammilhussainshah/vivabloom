@@ -26,3 +26,4 @@ export * from "./StoreCheck";
 export * from "./StoreDiscovery";
 export * from "./AiUsage";
 export * from "./StoreShortlist";
+export * from "./AdvertiserProfile";
