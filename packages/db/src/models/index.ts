@@ -27,3 +27,5 @@ export * from "./StoreDiscovery";
 export * from "./AiUsage";
 export * from "./StoreShortlist";
 export * from "./AdvertiserProfile";
+export * from "./CompetitorWatch";
+export * from "./CompetitorAlert";
