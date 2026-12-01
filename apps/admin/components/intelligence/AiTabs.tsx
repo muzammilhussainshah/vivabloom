@@ -42,15 +42,20 @@ function TabLink({ t, on }: { t: Tab; on: boolean }) {
     <Link
       href={t.href}
       aria-current={on ? "page" : undefined}
-      className={`-mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3.5 py-3 text-sm font-medium transition-colors ${
-        on ? (t.danger ? "border-red-600 text-red-700" : "border-text text-text") : "border-transparent text-text-muted hover:text-text"
+      className={`relative -mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3.5 py-3 text-sm font-medium transition-colors duration-200 ${
+        on ? (t.danger ? "text-red-700" : "text-brand-primary") : "text-text-muted hover:text-text"
       }`}
     >
       {t.label}
+      {/* underline grows in from the centre on the active tab */}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-2 bottom-0 h-0.5 rounded-full transition-all duration-300 ${on ? `ai-grow ${t.danger ? "bg-red-600" : "bg-brand-primary"}` : "scale-x-0 bg-transparent"}`}
+      />
       {t.count != null && t.count > 0 ? (
         <span
           className={`rounded-md px-1.5 py-px text-[11px] font-semibold tabular-nums ${
-            t.notify ? "bg-brand-primary text-white" : t.danger ? "bg-red-50 text-red-700" : "bg-surface text-text-muted ring-1 ring-inset ring-border"
+            t.notify ? "bg-brand-primary text-white" : t.danger ? "bg-red-50 text-red-700" : on ? "bg-brand-primary/10 text-brand-primary" : "bg-surface text-text-muted ring-1 ring-inset ring-border"
           }`}
         >
           {t.count}

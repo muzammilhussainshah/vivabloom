@@ -123,8 +123,8 @@ export function StoreList({ rows, tab }: { rows: StoreRow[]; tab: "checked" | "a
             <span />
           </div>
           <ul className="divide-y divide-border">
-            {shown.map((r) => (
-              <Row key={r.id} r={r} tab={tab} />
+            {shown.map((r, i) => (
+              <Row key={r.id} r={r} tab={tab} index={i} />
             ))}
           </ul>
         </div>
@@ -133,9 +133,9 @@ export function StoreList({ rows, tab }: { rows: StoreRow[]; tab: "checked" | "a
   );
 }
 
-function Row({ r, tab }: { r: StoreRow; tab: string }) {
+function Row({ r, tab, index }: { r: StoreRow; tab: string; index: number }) {
   return (
-    <li className="relative">
+    <li className="ai-rise relative" style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}>
       <Link href={`/intelligence/${r.id}`} className={`group grid gap-3 px-5 py-4 transition-colors hover:bg-surface/60 md:items-center md:gap-5 ${ROW_GRID}`}>
         <div className="flex min-w-0 items-center gap-3">
           <StoreLogo src={r.logo} domain={r.domain} name={r.name} size="sm" />

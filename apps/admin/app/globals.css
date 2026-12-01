@@ -196,7 +196,51 @@ body {
 .ai-sheen:hover::after {
   transform: translateX(120%) skewX(-20deg);
 }
+@keyframes ai-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ai-fade-up {
+  animation: ai-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ai-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.ai-grow {
+  animation: ai-grow 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ai-shimmer-slow {
+  background-size: 200% 100%;
+  animation: ai-shimmer 7s ease-in-out infinite alternate;
+}
+@keyframes ai-ping {
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+.ai-ping {
+  animation: ai-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
+  .ai-fade-up,
+  .ai-ping,
+  .ai-grow,
+  .ai-shimmer-slow {
+    animation: none;
+  }
   .ai-sheen::after {
     display: none;
   }
