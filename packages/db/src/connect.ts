@@ -23,7 +23,13 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, { bufferCommands: false, maxPoolSize: 10 }).catch((err) => {
+    // Atlas M0 caps the cluster at 500 connections, and every Vercel function
+    // instance gets its own pool. On 2026-12-01 a burst of instances (ISR
+    // revalidation + builds) filled all 500: builds failed with "SSL alert
+    // number 80" and live pages 500'd. A smaller pool plus an idle timeout
+    // lets warm-but-quiet instances hand their sockets back instead of
+    // holding them until the instance dies.
+    cached.promise = mongoose.connect(uri, { bufferCommands: false, maxPoolSize: 5, maxIdleTimeMS: 30_000 }).catch((err) => {
       // Don't leave a rejected promise cached — a transient failure (e.g. a
       // DNS blip resolving the SRV record) would otherwise be replayed on
       // every request forever instead of retrying.
