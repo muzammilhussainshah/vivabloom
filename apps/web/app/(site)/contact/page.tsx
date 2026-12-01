@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ContactForm } from "./ContactForm";
 import { getCachedSiteSettings } from "@/lib/data";
 import { PageHeader } from "@/components/PageHeader";
-import { resolveSiteName } from "@/lib/brand";
+import { resolveSiteName, DEFAULT_CONTACT_EMAIL } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Contact Us", alternates: { canonical: "/contact" } };
 
@@ -35,7 +35,7 @@ const ICON_PROPS = {
 
 export default async function ContactPage() {
   const settings = await getCachedSiteSettings();
-  const contactEmail = settings.contact.email || "vivabloom2@gmail.com";
+  const contactEmail = settings.contact.email || DEFAULT_CONTACT_EMAIL;
   const socials = [
     { label: "Facebook", href: settings.socialLinks.facebook },
     { label: "Instagram", href: settings.socialLinks.instagram },

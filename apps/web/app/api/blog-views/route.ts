@@ -5,18 +5,13 @@ import { checkRateLimit } from "@/lib/rateLimit";
 
 const OK = (views?: number) => NextResponse.json(views === undefined ? { ok: true } : { ok: true, views });
 
-/** Random per-visitor view bump for category-triggered bumps — mocked traffic, not a real count of anything. */
-function randomViewBump() {
-  return 1 + Math.floor(Math.random() * 50);
-}
-
-// Blog-view beacon. Fired from either the blog's own read page (type "blog"
-// — every real pageview, no dedup, +1 and the response echoes the new
-// authoritative count so the page can display it live) or a coupon/store
-// page in that blog's category (type "category" — client-deduped via
-// localStorage, mocked random bump, unchanged). Same fire-and-forget
-// contract as /api/track and /api/engagement otherwise: never surfaces an
-// error, a 4xx, or added latency.
+// Blog-view beacon. Fired only from a blog post's own read page (type
+// "blog"): +1 per real pageview. The old type "category" (a mocked random
+// bump fired from store pages) is still accepted by the schema but ignored,
+// because inflated counts are fake social proof. Counts are internal-only and
+// never shown on the public site. Same fire-and-forget contract as
+// /api/track and /api/engagement: never surfaces an error, a 4xx, or added
+// latency.
 export async function POST(request: NextRequest) {
   if (process.env.NODE_ENV !== "production" && process.env.TRACK_IN_DEV !== "1") return OK();
 
@@ -57,15 +52,7 @@ export async function POST(request: NextRequest) {
       ).lean();
       return OK(updated?.views);
     }
-
-    const posts = await BlogPost.find({ category: parsed.data.id, status: "published" }, "_id").lean();
-    if (posts.length > 0) {
-      await BlogPost.bulkWrite(
-        posts.map((post) => ({
-          updateOne: { filter: { _id: post._id }, update: { $inc: { views: randomViewBump() } } },
-        }))
-      );
-    }
+    // type "category" (legacy mocked bump) is intentionally ignored.
   } catch (err) {
     console.error("Blog view increment failed", err);
   }

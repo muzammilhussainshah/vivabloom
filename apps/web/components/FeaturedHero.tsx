@@ -9,12 +9,6 @@ function formatDate(dateStr?: string | null) {
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** "1,234" under 10k, "12.3K" beyond. */
-function formatViews(views: number) {
-  if (views >= 10000) return `${(views / 1000).toFixed(1)}K`;
-  return views.toLocaleString("en-US");
-}
-
 /** Renders admin-entered text, treating both real newlines and a literal "\n" as line breaks. */
 function withLineBreaks(text: string) {
   const lines = text.replace(/\n/g, "\n").split(/\r?\n/);
@@ -27,7 +21,7 @@ function withLineBreaks(text: string) {
 }
 
 function metaLine(post: BlogPostCard) {
-  return [post.author, formatDate(post.publishedAt), typeof post.views === "number" ? `${formatViews(post.views)} views` : null]
+  return [post.author, formatDate(post.publishedAt)]
     .filter(Boolean)
     .join(" · ");
 }

@@ -10,7 +10,7 @@ import { PageviewTracker } from "@/components/PageviewTracker";
 import { SITE_URL } from "@/lib/seo";
 import { getCachedSiteSettings } from "@/lib/data";
 import { darkenHex } from "@/lib/color";
-import { resolveSiteName } from "@/lib/brand";
+import { resolveSiteName, DEFAULT_CONTACT_EMAIL } from "@/lib/brand";
 import { SiteNameProvider } from "@/components/SiteNameProvider";
 
 // Body face for the (site) pages. preload: false because the store pages —
@@ -66,7 +66,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const settings = await getCachedSiteSettings();
-  const contactEmail = settings.contact.email || "vivabloom2@gmail.com";
+  const contactEmail = settings.contact.email || DEFAULT_CONTACT_EMAIL;
   const siteName = resolveSiteName(settings.siteName);
 
   const organizationJsonLd = {

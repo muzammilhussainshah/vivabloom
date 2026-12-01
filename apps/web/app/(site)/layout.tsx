@@ -1,6 +1,7 @@
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { getCachedSiteSettings, getCategoriesForNav } from "@/lib/data";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/brand";
 
 /**
  * Shared chrome for every page except the store-detail routes, which have
@@ -10,7 +11,7 @@ import { getCachedSiteSettings, getCategoriesForNav } from "@/lib/data";
  */
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [settings, categories] = await Promise.all([getCachedSiteSettings(), getCategoriesForNav()]);
-  const contactEmail = settings.contact.email || "vivabloom2@gmail.com";
+  const contactEmail = settings.contact.email || DEFAULT_CONTACT_EMAIL;
 
   return (
     <>

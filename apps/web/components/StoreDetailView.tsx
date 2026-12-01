@@ -3,7 +3,6 @@ import { CouponTicket } from "@/components/CouponTicket";
 import { ProductHighlightStrip } from "@/components/ProductHighlightStrip";
 import { StoreProductGrid, type GridItem } from "@/components/StoreProductGrid";
 import { StoreFaq } from "@/components/StoreFaq";
-import { BlogViewBeacon } from "@/components/BlogViewBeacon";
 import { breadcrumbJsonLd, faqPageJsonLd, storeOffersJsonLd } from "@/lib/seo";
 import type { StoreCard, CouponCard, ProductCard as ProductCardData, BundleCard as BundleCardData } from "@/lib/data";
 
@@ -110,10 +109,6 @@ export function StoreDetailView({
       />
       {coupons.length > 0 && <JsonLd data={storeOffersJsonLd(store, coupons)} />}
       {store.faqs && store.faqs.length > 0 && <JsonLd data={faqPageJsonLd(store.faqs)} />}
-      {/* Coupon/store pages count as a "view" toward blog posts in the same category(ies) — mocked engagement, not real analytics. */}
-      {store.categories?.map((category) => (
-        <BlogViewBeacon key={category._id} type="category" id={category._id} />
-      ))}
 
       <div className="flex flex-col gap-3">
         <section className="flex flex-col gap-2">

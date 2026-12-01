@@ -28,3 +28,10 @@ export function displayAuthor(author: string | null | undefined, siteName: strin
   const a = author?.trim();
   return !a || a.toLowerCase() === DEFAULT_SITE_NAME.toLowerCase() ? siteName : a;
 }
+
+/**
+ * Fallback public contact email when Site Settings has none. Must be on the
+ * site's own domain: a Gmail under a different brand name ("vivabloom")
+ * makes the business identity look doubtful to Google Ads reviewers.
+ */
+export const DEFAULT_CONTACT_EMAIL = "info@valueversion.com";

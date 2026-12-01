@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Logo } from "./Logo";
 import { useSiteName } from "./SiteNameProvider";
+import { DEFAULT_CONTACT_EMAIL } from "@/lib/brand";
 
 const EXPLORE_LINKS = [
   { href: "/blog", label: "Blog" },
@@ -208,7 +209,7 @@ function LinkColumn({ title, links }: { title: string; links: { href: string; la
 }
 
 export function Footer({
-  contactEmail = "vivabloom2@gmail.com",
+  contactEmail = DEFAULT_CONTACT_EMAIL,
   socialLinks,
   contact,
 }: {
@@ -237,7 +238,7 @@ export function Footer({
           <div className="flex max-w-md flex-col gap-1">
             <h2 className="font-serif text-xl font-semibold tracking-tight">Stay in the bloom</h2>
             <p className="text-sm leading-relaxed text-white/65">
-              Fresh wellness guides and verified deals, delivered to your inbox. One email, no fluff.
+              New shopping guides, delivered to your inbox. One email, no fluff.
             </p>
           </div>
           <NewsletterForm />
@@ -250,8 +251,8 @@ export function Footer({
             <Logo markColor={MINT} glyphColor="var(--footer-bg)" wordmarkColor="#fff" bloomColor={MINT} />
           </Link>
           <p className="max-w-sm text-sm leading-relaxed text-white/65">
-            {siteName} is built and run by AppMash Limited, a UK-based software solutions company — a
-            blogging site sharing useful, well-researched content.
+            {siteName} is a shopping-guide blog run by AppMash Limited, a UK-based software company. We
+            may earn a commission when you buy through some links.
           </p>
           {socials.length > 0 && (
             <div className="flex gap-2">

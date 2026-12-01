@@ -8,15 +8,9 @@ function formatDate(dateStr?: string | null) {
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** "1,234" under 10k, "12.3K" beyond — keeps the meta row compact once a popular post racks up views. */
-function formatViews(views: number) {
-  if (views >= 10000) return `${(views / 1000).toFixed(1)}K`;
-  return views.toLocaleString("en-US");
-}
-
 export function BlogCard({ post }: { post: BlogPostCard }) {
   const date = formatDate(post.publishedAt);
-  const meta = [date, typeof post.views === "number" ? `${formatViews(post.views)} views` : null].filter(Boolean);
+  const meta = [date].filter(Boolean);
 
   return (
     <Link

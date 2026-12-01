@@ -243,8 +243,8 @@ export const en: Dictionary = {
       "Not valid on clearance or final-sale items",
     ],
     lede: (storeName, verifiedDateLong) => {
-      const dateClause = verifiedDateLong ? `on ${verifiedDateLong}` : "ourselves";
-      return `This is ${storeName}'s best verified offer. We tested it ${dateClause} to confirm it lands, and we'll say so the day it stops.`;
+      if (!verifiedDateLong) return `This is the current offer we list for ${storeName}. The final price and terms are always the ones shown at ${storeName}'s checkout.`;
+      return `This is ${storeName}'s best verified offer. We tested it on ${verifiedDateLong} to confirm it lands, and we'll say so the day it stops.`;
     },
     defaultVerifierName: (siteName) => `${siteName} Team`,
     discountSuffixOff: (storeName) => `off ${storeName}`,

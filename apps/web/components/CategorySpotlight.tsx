@@ -4,19 +4,13 @@ import { CoverPlaceholder } from "./CoverPlaceholder";
 import { tintForSlug } from "@/lib/categoryTint";
 import type { BlogPostCard, CategoryRef } from "@/lib/data";
 
-/** "1,234" under 10k, "12.3K" beyond. */
-function formatViews(views: number) {
-  if (views >= 10000) return `${(views / 1000).toFixed(1)}K`;
-  return views.toLocaleString("en-US");
-}
-
 function formatDate(dateStr?: string | null) {
   if (!dateStr) return null;
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 function meta(post: BlogPostCard) {
-  return [formatDate(post.publishedAt), typeof post.views === "number" ? `${formatViews(post.views)} views` : null]
+  return [formatDate(post.publishedAt)]
     .filter(Boolean)
     .join(" · ");
 }

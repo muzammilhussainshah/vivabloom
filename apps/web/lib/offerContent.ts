@@ -112,17 +112,13 @@ export function deriveOffer(
 
   const { label: derivedLabel, suffix: derivedSuffix } = deriveDiscountLabel(topCoupon, store.name, country, dict);
 
-  // Always "yesterday" (relative to whenever this page was generated — these
-  // routes are ISR'd, see revalidate in stores/[slug]/page.tsx) unless an
-  // admin sets a real verified date. Deliberately does NOT fall back to the
-  // coupon's lastCheckedAt: that field isn't a trustworthy "we checked this"
-  // timestamp in practice (it tracks closer to when the coupon record was
-  // created than to an actual verification), so using it was showing a
-  // stale/misleading date instead of the always-fresh "yesterday" the page
-  // is supposed to read as. Only applies when there's actually an offer to
-  // show — a store with no offer at all gets the empty state instead, which
-  // has no verified-date UI to fill in.
-  const verifiedDateRaw = localeOffer?.verifiedDate ?? offer?.verifiedDate ?? (hasOffer ? new Date(Date.now() - 86400000).toISOString() : null);
+  // Only a date an admin actually entered after checking the offer. There is
+  // deliberately NO fallback: an auto-generated "verified yesterday" date is
+  // a false claim (misleading-content / Google Ads policy risk). With no date,
+  // every "Verified · <date>" / "Tested <date>" badge simply doesn't render.
+  // Also does NOT fall back to the coupon's lastCheckedAt, which tracks record
+  // creation rather than a real verification.
+  const verifiedDateRaw = localeOffer?.verifiedDate ?? offer?.verifiedDate ?? null;
   const verifiedDate = verifiedDateRaw ? new Date(verifiedDateRaw) : null;
   const nextCheckDateRaw = localeOffer?.nextCheckDate ?? offer?.nextCheckDate ?? (verifiedDate ? new Date(verifiedDate.getTime() + 7 * 86400000).toISOString() : null);
   const nextCheckDate = nextCheckDateRaw ? new Date(nextCheckDateRaw) : null;

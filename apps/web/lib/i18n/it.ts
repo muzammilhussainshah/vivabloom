@@ -236,8 +236,8 @@ export const it: Dictionary = {
       "Non valido su articoli in liquidazione o saldi finali",
     ],
     lede: (storeName, verifiedDateLong) => {
-      const dateClause = verifiedDateLong ? `il ${verifiedDateLong}` : "noi stessi";
-      return `Questa è la migliore offerta verificata di ${storeName}. L'abbiamo testata ${dateClause} per confermare che funziona, e lo diremo il giorno in cui smetterà di farlo.`;
+      if (!verifiedDateLong) return `Questa è l'offerta attuale che elenchiamo per ${storeName}. Il prezzo finale e le condizioni sono sempre quelli mostrati al checkout di ${storeName}.`;
+      return `Questa è la migliore offerta verificata di ${storeName}. L'abbiamo testata il ${verifiedDateLong} per confermare che funziona, e lo diremo il giorno in cui smetterà di farlo.`;
     },
     defaultVerifierName: (siteName) => `Team ${siteName}`,
     discountSuffixOff: (storeName) => `su ${storeName}`,

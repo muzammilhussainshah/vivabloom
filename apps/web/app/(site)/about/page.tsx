@@ -1,52 +1,52 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { getCachedSiteSettings } from "@/lib/data";
-import { resolveSiteName } from "@/lib/brand";
+import { resolveSiteName, DEFAULT_CONTACT_EMAIL } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "About Us", alternates: { canonical: "/about" } };
 
 const WHAT_WE_DO = [
   {
-    title: "Curate Verified Deals",
+    title: "Practical Shopping Guides",
     description:
-      "We track promo codes and deals across hundreds of stores and mark each one with when it was last checked, so you're not wasting time on codes that stopped working months ago.",
+      "Our main work is the blog: plain-English guides on reading labels, comparing cost per serving, and spending less on everyday wellness and lifestyle products.",
   },
   {
-    title: "Save You Time",
+    title: "A Small, Hand-Picked Store List",
     description:
-      "Instead of hunting across forums and browser extensions, find a store's active codes in one place, organized by category so you can browse for what you actually need.",
+      "Alongside the guides we list offers for a small number of stores we've looked at ourselves. We keep the list short on purpose and only add a store when we can check its offer.",
   },
   {
-    title: "Help You Maximize Savings",
+    title: "Honest Offer Details",
     description:
-      "Beyond codes, our blog covers shopping strategy — when to buy, how to stack discounts, and what to watch out for — so you save more than just the coupon's face value.",
+      "Where we show a discount, it's the one we found on the store's own site. The final price and terms are always the ones shown at the store's checkout.",
   },
 ];
 
 const VALUES = [
   {
     title: "Trust & Transparency",
-    description: "We clearly mark verified codes and disclose when a link may earn us a commission at no cost to you.",
+    description: "We disclose when a link may earn us a commission at no cost to you, and we only show a \"checked\" date when we actually checked.",
   },
   {
     title: "User-First Approach",
-    description: "No account walls, no fake countdown timers — just codes you can copy and use immediately.",
+    description: "No account walls, no fake countdown timers, no invented view counts or ratings.",
   },
   {
     title: "Quality Over Quantity",
-    description: "We'd rather list ten working codes than a hundred expired ones padding out a page.",
+    description: "We'd rather list a few stores we know than pad the site with hundreds we've never looked at.",
   },
   {
     title: "Continuous Improvement",
-    description: "We regularly refresh listings and retire dead codes so the site stays genuinely useful.",
+    description: "We update or remove offers when they change or end, and keep adding original guides.",
   },
 ];
 
 const WHY_CHOOSE_US = [
-  "Wide selection of stores across electronics, fashion, travel, and more.",
-  "Codes and deals refreshed regularly, not left to go stale.",
-  "A simple, fast interface built for finding a code and getting back to checkout.",
-  "Completely free to use — no account or subscription required.",
+  "Independent, practical guides you can read for free.",
+  "A short store list we can actually stand behind, instead of thousands of unchecked codes.",
+  "A simple, fast site with no sign-up required.",
+  "Clear affiliate disclosure on every page that earns a commission.",
 ];
 
 export default async function AboutPage() {
@@ -58,9 +58,9 @@ export default async function AboutPage() {
         title={`About ${siteName}`}
         description={
           <>
-            {siteName} helps online shoppers find verified coupon codes and deals without digging through
-            outdated forum posts or dodgy browser extensions. We built this site because finding a working
-            discount code shouldn&apos;t be harder than the checkout itself.
+            {siteName} is a shopping-guide blog. We publish practical articles that help people compare
+            products and spend less, and we list offers for a small number of stores we have looked at
+            ourselves.
           </>
         }
       />
@@ -68,8 +68,8 @@ export default async function AboutPage() {
       <section className="flex flex-col gap-4">
         <h2 className="font-serif text-2xl font-bold tracking-tight">Our Mission</h2>
         <p className="text-text-muted">
-          To make saving money online simple and trustworthy — by surfacing real, working
-          discounts and being upfront about how we operate.
+          To help people shop smarter with clear, honest guides, and to be upfront about how the site
+          is funded.
         </p>
       </section>
 
@@ -116,17 +116,16 @@ export default async function AboutPage() {
         <p className="text-text-muted">
           {siteName} is built and run by <strong>AppMash Limited</strong>, a UK-based software solutions
           company. AppMash Limited designs and builds software products for clients as well as its own
-          in-house web platforms — {siteName} is one of those, a blogging site created to share useful,
-          well-researched content. That combination of software engineering and content publishing is what
-          shapes how the site is built and maintained.
+          in-house web platforms. {siteName} is one of those: a shopping-guide blog that may earn a
+          commission when readers buy through some of its links.
         </p>
         <div className="rounded-2xl border border-border bg-surface-muted p-5 text-sm text-text-muted shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
           <p className="font-medium text-text">AppMash Limited</p>
           <p className="mt-1">Office 875, 55 Gracechurch Street, London, United Kingdom, EC3V 0HR</p>
           <p className="mt-1">
             Email:{" "}
-            <a href="mailto:vivabloom2@gmail.com" className="text-brand-primary hover:underline">
-              vivabloom2@gmail.com
+            <a href={`mailto:${DEFAULT_CONTACT_EMAIL}`} className="text-brand-primary hover:underline">
+              {DEFAULT_CONTACT_EMAIL}
             </a>
           </p>
         </div>

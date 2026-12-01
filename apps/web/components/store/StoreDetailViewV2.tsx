@@ -1,5 +1,4 @@
 import { JsonLd } from "@/components/JsonLd";
-import { BlogViewBeacon } from "@/components/BlogViewBeacon";
 import { StoreHeader } from "./StoreHeader";
 import { StoreHero } from "./StoreHero";
 import { OfferVoucher } from "./OfferVoucher";
@@ -140,9 +139,6 @@ export async function StoreDetailViewV2({
         />
         <JsonLd data={storeOffersJsonLd(store, [{ title: offerTitle, description: offer.offerSubline ?? undefined, expiryDate: null }])} />
         {store.faqs && store.faqs.length > 0 && <JsonLd data={faqPageJsonLd(store.faqs)} />}
-        {store.categories?.map((category) => (
-          <BlogViewBeacon key={category._id} type="category" id={category._id} />
-        ))}
 
         <StoreHero
           storeName={store.name}

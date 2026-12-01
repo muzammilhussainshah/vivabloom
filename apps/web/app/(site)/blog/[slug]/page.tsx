@@ -1,3 +1,4 @@
+import { BlogViewTracker } from "@/components/BlogViewTracker";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -8,7 +9,6 @@ import { JsonLd } from "@/components/JsonLd";
 import { CoverPlaceholder } from "@/components/CoverPlaceholder";
 import { RemoteImage } from "@/components/RemoteImage";
 import { CatalogCard } from "@/components/CatalogCard";
-import { BlogViewCounter } from "@/components/BlogViewCounter";
 import { blogPostingJsonLd, breadcrumbJsonLd } from "@/lib/seo";
 import { BackLink } from "@/components/BackLink";
 
@@ -134,9 +134,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 <PersonIcon />
                 {displayAuthor(post.author, siteName)}
               </span>
-              {typeof post.views === "number" && (
-                <BlogViewCounter slug={post.slug} initialViews={post.views} />
-              )}
+              <BlogViewTracker slug={post.slug} />
             </div>
 
             {post.tags && post.tags.length > 0 && (

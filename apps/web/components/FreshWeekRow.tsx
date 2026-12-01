@@ -8,12 +8,6 @@ function formatDate(dateStr?: string | null) {
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-/** "1,234" under 10k, "12.3K" beyond. */
-function formatViews(views: number) {
-  if (views >= 10000) return `${(views / 1000).toFixed(1)}K`;
-  return views.toLocaleString("en-US");
-}
-
 /** One dense list row (small thumb + title + date) — used by LoadMoreArticles for the catch-all "Fresh This Week" list instead of a repeated card grid. */
 export function FreshWeekRow({ post }: { post: BlogPostCard }) {
   const date = formatDate(post.publishedAt);
@@ -39,7 +33,7 @@ export function FreshWeekRow({ post }: { post: BlogPostCard }) {
           {post.title}
         </p>
         <p className="text-xs text-text-muted">
-          {[post.category?.name, date, typeof post.views === "number" ? `${formatViews(post.views)} views` : null]
+          {[post.category?.name, date]
             .filter(Boolean)
             .join(" · ")}
         </p>

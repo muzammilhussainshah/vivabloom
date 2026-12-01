@@ -17,8 +17,8 @@ const BlogPostSchema = new Schema(
     seoDescription: { type: String, default: null },
     ogImage: { type: String, default: null },
     relatedStores: [{ type: Schema.Types.ObjectId, ref: "Store" }],
-    /** Mocked view count — seeded 100-150 on creation, bumped by /api/blog-views on real traffic. Not a real analytics figure. */
-    views: { type: Number, default: () => 100 + Math.floor(Math.random() * 51) },
+    /** Real view count — starts at 0, +1 per blog-post pageview via /api/blog-views. Internal only (not shown on the public site). Older posts may still carry legacy mocked values. */
+    views: { type: Number, default: 0 },
     /** The topic typed into the AI panel that produced this post — kept so content can be regenerated later. */
     aiTopic: { type: String, default: null },
     /** Products selected in the AI panel when generating this post, for the same reason as aiTopic. */

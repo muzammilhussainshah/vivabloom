@@ -2,7 +2,7 @@ import { SITE_DOMAIN } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { getCachedSiteSettings } from "@/lib/data";
-import { resolveSiteName } from "@/lib/brand";
+import { resolveSiteName, DEFAULT_CONTACT_EMAIL } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Cookie Policy", alternates: { canonical: "/cookie-policy" } };
 
@@ -65,8 +65,8 @@ export default async function CookiePolicyPage() {
         <h2 className="text-lg font-semibold">Contact Us</h2>
         <p className="text-text-muted">
           Questions about this policy? Email us at{" "}
-          <a href="mailto:vivabloom2@gmail.com" className="text-brand-primary hover:underline">
-            vivabloom2@gmail.com
+          <a href={`mailto:${DEFAULT_CONTACT_EMAIL}`} className="text-brand-primary hover:underline">
+            {DEFAULT_CONTACT_EMAIL}
           </a>
           .
         </p>
