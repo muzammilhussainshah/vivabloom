@@ -134,7 +134,9 @@ export interface Opportunity {
   ads: number;
   /** Competitors' headlines for this store, longest-running first (these work). */
   headlines: { text: string; runDays: number; adUrl: string | null; advertiser: string }[];
-  check: { id: string; tone: string | null; verdict: string | null; bottomLine: string | null } | null;
+  check: { id: string; tone: string | null; verdict: string | null; bottomLine: string | null; domain: string; logo: string | null } | null;
+  /** The store's own website when known (from your Store Check, or ads that link straight to it). */
+  domain: string | null;
   banSignal: boolean;
   decision: Decision;
   reason: string;
@@ -147,13 +149,13 @@ export async function getOpportunities(): Promise<Opportunity[]> {
   await connectToDatabase();
   const [profiles, checks, bans] = await Promise.all([
     AdvertiserProfile.find({}, "data").lean(),
-    StoreCheck.find({ archived: { $ne: true } }, "name domain identity.name score.verdict score.bottomLine").lean(),
+    StoreCheck.find({ archived: { $ne: true } }, "name domain identity.name identity.logo score.verdict score.bottomLine").lean(),
     CompetitorAlert.find({ kind: "ban_signal", createdAt: { $gte: new Date(Date.now() - 30 * DAY) } }, "brandKey").lean(),
   ]);
   const banKeys = new Set(bans.map((b) => b.brandKey));
   const checkByKey = new Map<string, Opportunity["check"]>();
-  for (const c of checks as unknown as { _id: unknown; name: string | null; domain: string; identity?: { name?: string } | null; score?: { verdict?: string; bottomLine?: { tone?: string; title?: string; detail?: string } } | null }[]) {
-    const v = { id: String(c._id), tone: c.score?.bottomLine?.tone ?? null, verdict: c.score?.verdict ?? null, bottomLine: c.score?.bottomLine?.title ?? null };
+  for (const c of checks as unknown as { _id: unknown; name: string | null; domain: string; identity?: { name?: string; logo?: string | null } | null; score?: { verdict?: string; bottomLine?: { tone?: string; title?: string; detail?: string } } | null }[]) {
+    const v = { id: String(c._id), tone: c.score?.bottomLine?.tone ?? null, verdict: c.score?.verdict ?? null, bottomLine: c.score?.bottomLine?.title ?? null, domain: c.domain, logo: c.identity?.logo ?? null };
     for (const n of [c.name, c.identity?.name, c.domain.split(".")[0]]) if (n && brandKey(n).length >= 3) checkByKey.set(brandKey(n), v);
   }
 
@@ -167,7 +169,7 @@ export async function getOpportunities(): Promise<Opportunity[]> {
       if (key.length < 2) continue;
       const o =
         map.get(key) ??
-        ({ brand: b.brand, key, advertisers: [], liveCount: 0, longestRunDays: 0, firstShown: b.firstShown, lastShown: b.lastShown, ads: 0, headlines: [], check: checkByKey.get(key) ?? null, banSignal: banKeys.has(key), decision: "wait", reason: "" } satisfies Opportunity);
+        ({ brand: b.brand, key, advertisers: [], liveCount: 0, longestRunDays: 0, firstShown: b.firstShown, lastShown: b.lastShown, ads: 0, headlines: [], check: checkByKey.get(key) ?? null, domain: checkByKey.get(key)?.domain ?? null, banSignal: banKeys.has(key), decision: "wait", reason: "" } satisfies Opportunity);
       const live = isLive(b, p.checkedAt);
       const run = days(b.firstShown, b.lastShown);
       if (!o.advertisers.some((a) => a.id === p.advertiserId)) o.advertisers.push({ id: p.advertiserId, name: p.name, live, runDays: run });
@@ -175,6 +177,16 @@ export async function getOpportunities(): Promise<Opportunity[]> {
       o.longestRunDays = Math.max(o.longestRunDays, run);
       if (b.firstShown && b.firstShown < o.firstShown) o.firstShown = b.firstShown;
       if (b.lastShown > o.lastShown) o.lastShown = b.lastShown;
+      // A read whose display link is the store's own site (direct linking) tells us its website.
+      if (!o.domain) {
+        for (const r of Object.values(reads)) {
+          const stem = r.domain ? brandKey(r.domain.split(".")[0] ?? "") : "";
+          if (r.store && brandKey(r.store) === key && stem.length >= 3 && (stem === key || stem.includes(key) || key.includes(stem))) {
+            o.domain = r.domain;
+            break;
+          }
+        }
+      }
       // Every headline this advertiser used for the store.
       for (const [creativeId, r] of Object.entries(reads)) {
         if (!r.store || brandKey(r.store) !== key || !r.headline) continue;

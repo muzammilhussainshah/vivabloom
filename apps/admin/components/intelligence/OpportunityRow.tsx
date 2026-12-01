@@ -7,6 +7,7 @@ import { refreshUsage } from "@/components/UsageDock";
 import type { Decision, Opportunity } from "@/lib/intelligence/competitors";
 import { OPP_GRID } from "./aiStyle";
 import { StartCheckButton } from "./StartCheckButton";
+import { StoreLogo } from "./StoreLogo";
 
 
 const DECISION: Record<Decision, { label: string; cls: string }> = {
@@ -24,6 +25,10 @@ export function OpportunityRow({ o, index }: { o: Opportunity; index: number }) 
   const [copy, setCopy] = useState<{ headlines: string[]; descriptions: string[] } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const d = DECISION[o.decision];
+  // Name/logo open the store: its report when checked, else its website, else a Google search for it.
+  const storeHref = o.check ? `/intelligence/${o.check.id}` : o.domain ? `https://${o.domain}` : `https://www.google.com/search?q=${encodeURIComponent(`${o.brand} official site`)}`;
+  const external = !o.check;
+  const storeTitle = o.check ? `Open the ${o.brand} report` : o.domain ? `Open ${o.domain}` : `Search Google for ${o.brand}`;
 
   async function writeCopy() {
     setOpen("copy");
@@ -50,12 +55,20 @@ export function OpportunityRow({ o, index }: { o: Opportunity; index: number }) 
   return (
     <li className="ai-rise" style={{ animationDelay: `${Math.min(index, 10) * 35}ms` }}>
       <div className={`grid items-center gap-x-5 gap-y-2 px-5 py-4 transition-colors hover:bg-surface/60 ${OPP_GRID}`}>
-        <div className="min-w-0">
-          <p className="flex items-center gap-2">
-            <span className="truncate font-semibold text-text">{o.brand}</span>
-            {o.banSignal ? <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-700">Ban signal</span> : null}
-          </p>
-          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-text-muted">{o.reason}</p>
+        <div className="flex min-w-0 items-start gap-3">
+          <a href={storeHref} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} title={storeTitle} className="mt-0.5 shrink-0 transition-transform hover:scale-105">
+            <StoreLogo src={o.check?.logo ?? null} domain={o.domain ?? ""} name={o.brand} size="sm" />
+          </a>
+          <div className="min-w-0">
+            <p className="flex items-center gap-2">
+              <a href={storeHref} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} title={storeTitle} className="truncate font-semibold text-text hover:text-brand-primary hover:underline">
+                {o.brand}
+              </a>
+              {o.domain && !o.check ? <span className="truncate text-xs text-text-muted">{o.domain}</span> : null}
+              {o.banSignal ? <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-700">Ban signal</span> : null}
+            </p>
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-text-muted">{o.reason}</p>
+          </div>
         </div>
 
         <div>

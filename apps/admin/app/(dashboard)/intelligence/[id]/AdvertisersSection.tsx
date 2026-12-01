@@ -5,14 +5,20 @@ import { runLength, shortDay } from "@/lib/intelligence/adDates";
 import { ApiLoadButton } from "@/components/intelligence/ApiLoadButton";
 import { ZoomImage } from "@/components/ui/ZoomImage";
 import { Card, Pill, SectionHeader, timeAgo } from "@/components/intelligence/ui";
+import { findCouponAdvertisers, type CouponAdvertiser } from "@/lib/intelligence/couponAdvertisers";
 
 /**
  * Who runs Google ads that land on this store — the store itself and the
  * affiliates who bid on its brand and link straight to it — from the free,
  * public Google Ads Transparency Center.
  */
-export function AdvertisersSection({ check }: { check: StoreCheckView }) {
+export async function AdvertisersSection({ check }: { check: StoreCheckView }) {
   const d = check.adIntel;
+  // Coupon sites that advertise this store by name (their ads point to their own site).
+  const couponSites = await findCouponAdvertisers(
+    [check.name, check.identity?.name, check.domain.split(".")[0]],
+    d?.advertisers.map((a) => a.id) ?? [],
+  ).catch(() => []);
   const endpoint = `/api/intelligence/check/${check.id}/advertisers`;
   const affiliates = d?.advertisers.filter((a) => advertiserRole(a, d.advertisers) === "affiliate") ?? [];
   const activeAffiliates = affiliates.filter((a) => a.active);
@@ -25,7 +31,7 @@ export function AdvertisersSection({ check }: { check: StoreCheckView }) {
         aside={
           d ? (
             <Pill tone={activeAffiliates.length >= 3 ? "warn" : activeAffiliates.length > 0 ? "info" : "good"}>
-              {activeAffiliates.length} active now · {d.advertisers.length} total
+              {activeAffiliates.length + couponSites.filter((c) => c.live).length} active now · {d.advertisers.length + couponSites.length} total
             </Pill>
           ) : undefined
         }
@@ -37,15 +43,16 @@ export function AdvertisersSection({ check }: { check: StoreCheckView }) {
           </p>
           <ApiLoadButton endpoint={endpoint} label="Find advertisers" busyLabel="Searching Google's ad library…" />
         </div>
-      ) : d.advertisers.length === 0 ? (
+      ) : null}
+      {d && d.advertisers.length === 0 ? (
         <>
           <div className="px-5 py-8 text-sm md:px-6">
             <p className="font-semibold text-text">No Google ads land on {d.domain} {d.region ? `in ${regionName(d.region)}` : ""}</p>
-            <p className="mt-1 text-text-muted">Nobody — not even the store — is running ads that link straight to it. If the program allows brand bidding, the field is open.</p>
+            <p className="mt-1 text-text-muted">Nobody — not even the store — is running ads that link straight to it.{couponSites.length ? " Coupon sites do advertise it by name — see below." : " If the program allows brand bidding, the field is open."}</p>
           </div>
-          <Footer check={check} />
         </>
-      ) : (
+      ) : null}
+      {d && d.advertisers.length > 0 ? (
         <>
           <Verdict affiliates={affiliates} active={activeAffiliates} />
           <div className="overflow-x-auto">
@@ -68,11 +75,12 @@ export function AdvertisersSection({ check }: { check: StoreCheckView }) {
             </table>
           </div>
           <p className="border-t border-border px-5 py-3 text-xs text-text-muted md:px-6">
-            Only ads that link <strong className="text-text">straight to {d.domain}</strong>{" "}show here (direct linking). Coupon sites that send people to their own pages first won&apos;t appear — open a competitor&apos;s profile, or look one up below, to see their ads.
+            This table lists ads that link <strong className="text-text">straight to {d.domain}</strong> (direct linking). Coupon sites that send people to their own site first are listed below.
           </p>
-          <Footer check={check} />
         </>
-      )}
+      ) : null}
+      {d || couponSites.length ? <CouponSites rows={couponSites} fromId={check.id} storeName={check.name ?? check.domain} /> : null}
+      {d ? <Footer check={check} /> : null}
     </Card>
   );
 }
@@ -127,10 +135,10 @@ function Row({ a, role, fromId }: { a: StoreAdvertiser; role: ReturnType<typeof 
       </td>
       <td className="px-3 py-3.5">
         <div className="flex items-center gap-2">
-          <span className="font-semibold tabular-nums text-text">{runLength(a.firstShown, a.lastShown)}</span>
+          <span className="whitespace-nowrap font-semibold tabular-nums text-text">{runLength(a.firstShown, a.lastShown)}</span>
           {a.active ? <Pill tone="good">Live</Pill> : <Pill tone="muted">Stopped</Pill>}
         </div>
-        <p className="mt-0.5 text-xs tabular-nums text-text-muted">
+        <p className="mt-0.5 whitespace-nowrap text-xs tabular-nums text-text-muted">
           {shortDay(a.firstShown)} → {a.active ? "today" : shortDay(a.lastShown)}
         </p>
       </td>
@@ -181,6 +189,86 @@ function Footer({ check }: { check: StoreCheckView }) {
         </span>
         <ApiLoadButton endpoint={`/api/intelligence/check/${check.id}/advertisers`} label="↻ Refresh" busyLabel="Refreshing…" variant="link" />
       </p>
+    </div>
+  );
+}
+
+/** Coupon-site advertisers (from advertiser profiles saved in our database) that name this store in their ads. */
+function CouponSites({ rows, fromId, storeName }: { rows: CouponAdvertiser[]; fromId: string; storeName: string }) {
+  return (
+    <div className="border-t border-border">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pb-2 pt-4 md:px-6">
+        <p className="text-sm font-semibold text-text">
+          Coupon sites advertising {storeName} <span className="font-normal text-text-muted">· {rows.length}</span>
+        </p>
+        <p className="text-xs text-text-muted">From advertisers you&apos;ve looked up — their ads name this store but link to their own site.</p>
+      </div>
+      {rows.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-text-muted md:px-6">
+          None found among the advertisers you&apos;ve looked up yet. Look up competitors (Find an advertiser) and read their picture ads — anyone advertising this store will show up here.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-sm">
+            <thead>
+              <tr className="border-y border-border bg-surface/60 text-left text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                <th className="px-5 py-2.5 md:px-6">Advertiser</th>
+                <th className="px-3 py-2.5">Running</th>
+                <th className="px-3 py-2.5 text-right">Ads</th>
+                <th className="px-3 py-2.5">Their headline · coupon site</th>
+                <th className="px-5 py-2.5 md:px-6" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {rows.map((c) => (
+                <tr key={c.advertiserId} className="align-top transition-colors hover:bg-surface/50">
+                  <td className="px-5 py-3.5 md:px-6">
+                    <a href={`/intelligence/advertisers/${c.advertiserId}?from=${encodeURIComponent(`/intelligence/${fromId}`)}`} className="font-semibold text-text hover:text-brand-primary hover:underline">
+                      {c.name}
+                    </a>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
+                      <CountryFlag code={c.country} />
+                      <Pill tone="info">Coupon site</Pill>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3.5">
+                    <div className="flex items-center gap-2">
+                      <span className="whitespace-nowrap font-semibold tabular-nums text-text">{runLength(c.firstShown, c.lastShown)}</span>
+                      {c.live ? <Pill tone="good">Live</Pill> : <Pill tone="muted">Stopped</Pill>}
+                    </div>
+                    <p className="mt-0.5 text-xs tabular-nums text-text-muted">
+                      {shortDay(c.firstShown)} → {c.live ? "today" : shortDay(c.lastShown)}
+                    </p>
+                  </td>
+                  <td className="px-3 py-3.5 text-right font-semibold tabular-nums text-text">{c.ads}</td>
+                  <td className="max-w-md px-3 py-3.5">
+                    {c.adUrl ? (
+                      <a href={c.adUrl} target="_blank" rel="noopener noreferrer" className="text-text hover:text-brand-primary hover:underline">
+                        “{c.headline}” <span className="text-brand-primary">↗</span>
+                      </a>
+                    ) : (
+                      <span className="text-text">“{c.headline}”</span>
+                    )}
+                    {c.via ? (
+                      <p className="mt-0.5 text-xs text-text-muted">
+                        via{" "}
+                        <a href={`https://${c.via}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-primary hover:underline">
+                          {c.via}
+                        </a>
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-5 py-3.5 text-right md:px-6">
+                    <a href={`/intelligence/advertisers/${c.advertiserId}?from=${encodeURIComponent(`/intelligence/${fromId}`)}`} className="whitespace-nowrap text-sm font-semibold text-brand-primary hover:underline">
+                      Profile →
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

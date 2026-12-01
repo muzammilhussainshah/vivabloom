@@ -749,7 +749,7 @@ describe("competitor watch", () => {
   });
 
   it("makes the Go / Check / Wait / Avoid call", () => {
-    const base = { advertisers: [], banSignal: false, liveCount: 2, longestRunDays: 200, check: { id: "1", tone: "good", verdict: "good", bottomLine: null } };
+    const base = { advertisers: [], banSignal: false, liveCount: 2, longestRunDays: 200, check: { id: "1", tone: "good", verdict: "good", bottomLine: null, domain: "x.com", logo: null } };
     expect(decide(base).decision).toBe("go");
     expect(decide({ ...base, check: null }).decision).toBe("check");
     expect(decide({ ...base, liveCount: 0 }).decision).toBe("wait");
