@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/client";
+import { buttonStyles } from "@/components/ui";
 
 /** Loads / refreshes city demand from Google Ads Keyword Planner (no search credits). */
 export function CityDemandButton({ checkId, refresh = false }: { checkId: string; refresh?: boolean }) {
@@ -34,8 +35,8 @@ export function CityDemandButton({ checkId, refresh = false }: { checkId: string
         disabled={busy}
         className={
           refresh
-            ? "inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-white px-3 text-sm font-semibold text-text hover:bg-surface disabled:opacity-60"
-            : "inline-flex h-10 items-center gap-2 rounded-[10px] bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
+            ? buttonStyles.secondary
+            : buttonStyles.primary
         }
       >
         {busy && <Spinner className="h-4 w-4" />}

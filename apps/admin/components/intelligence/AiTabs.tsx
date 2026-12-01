@@ -12,7 +12,7 @@ interface Tab {
 }
 
 /** Store Checker navigation: one clean underline tab bar — your stores first, then the discovery tools. */
-export function AiTabs({ active, counts }: { active: AiTabKey; counts: { shortlist: number; promote: number; avoid: number; archived: number; alerts: number } }) {
+export function AiTabs({ active, counts }: { active: AiTabKey | null; counts: { shortlist: number; promote: number; avoid: number; archived: number; alerts: number } }) {
   const yours: Tab[] = [
     { key: "checked", label: "To promote", href: "/intelligence", count: counts.promote },
     { key: "shortlist", label: "Shortlist", href: "/intelligence?tab=shortlist", count: counts.shortlist },

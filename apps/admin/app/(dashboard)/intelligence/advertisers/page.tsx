@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BackButton } from "@/components/ui";
+import { IntelFrame } from "@/components/intelligence/IntelFrame";
 import { Card, Pill, SectionHeader } from "@/components/intelligence/ui";
 import { ZoomImage } from "@/components/ui/ZoomImage";
 import { fetchStoreAdvertisers, searchAdvertisersByName, type AdvertiserSearchResult, type StoreAdvertisersResult } from "@/lib/intelligence/adsTransparency";
@@ -54,25 +54,22 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
-      <BackButton href="/intelligence" label="Store Checker" />
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">Advertiser lookup</p>
-        <h1 className="mt-1 text-2xl font-bold text-text md:text-3xl">Find advertisers by name or website</h1>
-        <p className="mt-1 max-w-2xl text-sm text-text-muted">
-          Type an advertiser&apos;s name (e.g. <em>Zeerak Khan</em>) to see their Google Ads accounts and every store they advertise — or a website (a competitor&apos;s coupon site or any store) to see everyone whose ads land on it.
-        </p>
-      </header>
-
-      <form className="flex max-w-xl gap-2">
+    <IntelFrame
+      active={null}
+      eyebrow="Advertiser lookup"
+      title="Find advertisers by name or website"
+      description="Type an advertiser's name (e.g. Zeerak Khan) to see their Google Ads accounts and every store they advertise — or a competitor's website to see everyone whose ads land on it."
+    >
+      <form className="flex flex-col gap-2 rounded-2xl border border-border bg-white p-2 shadow-[0_1px_2px_rgba(16,24,20,0.04)] transition-all focus-within:border-brand-primary/40 focus-within:shadow-[0_0_0_5px_rgba(31,111,92,0.07)] sm:flex-row sm:items-center">
         <input
           name="q"
           defaultValue={raw}
           placeholder="Advertiser name or website, e.g. Zeerak Khan or example.com"
-          className="h-11 flex-1 rounded-xl border border-border bg-white px-4 text-sm text-text outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
+          className="h-11 min-w-0 flex-1 rounded-xl border-0 bg-transparent px-4 text-[15px] text-text caret-brand-primary placeholder:text-text-muted/70"
+          style={{ boxShadow: "none", outline: "none" }}
         />
-        <button type="submit" className="h-11 rounded-xl bg-brand-primary px-5 text-sm font-semibold text-white hover:bg-brand-primary-hover">
-          Search
+        <button type="submit" className="ai-sheen relative inline-flex h-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-primary px-6 text-sm font-semibold text-white shadow-sm shadow-brand-primary/25 hover:bg-brand-primary-hover">
+          Search ads
         </button>
       </form>
 
@@ -141,7 +138,7 @@ export default async function AdvertiserLookupPage({ searchParams }: { searchPar
           )}
         </Card>
       ) : null}
-    </div>
+    </IntelFrame>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Spinner } from "@/components/ui/client";
+import { buttonStyles } from "@/components/ui";
 
 /**
  * For terms that aren't public (network dashboards need a login): paste them
@@ -71,7 +72,7 @@ export function PasteTerms({ checkId, alreadyPasted, defaultOpen }: { checkId: s
             type="button"
             onClick={analyse}
             disabled={busy || text.trim().length < 200}
-            className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
+            className={buttonStyles.primary}
           >
             {busy && <Spinner />}
             {busy ? "Analysing…" : "Analyse terms"}

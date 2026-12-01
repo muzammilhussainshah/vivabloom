@@ -10,6 +10,8 @@ export const AI_TABLE_HEADER = "relative hidden items-center gap-4 border-b bord
 export const AI_FRAME = "rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04)]";
 /** Table container. */
 export const AI_TABLE = "overflow-hidden rounded-2xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,20,0.04)]";
+/** Columns of the Opportunities table (store · AI call · competitors · running · actions). Lives here, not in a client file, so server pages can use it. */
+export const OPP_GRID = "md:grid-cols-[minmax(0,1.8fr)_110px_minmax(0,1.1fr)_96px_250px]";
 /** Row hover tint. */
 export const AI_ROW_HOVER = "transition-colors hover:bg-surface/60";
 

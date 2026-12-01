@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompetitorAlert, CompetitorWatch, AdvertiserProfile, connectToDatabase } from "@monocoupon/db";
-import { BackButton } from "@/components/ui";
+import { IntelFrame } from "@/components/intelligence/IntelFrame";
+import { StartCheckButton } from "@/components/intelligence/StartCheckButton";
 import { Card, Pill, SectionHeader, timeAgo } from "@/components/intelligence/ui";
 import { CountryFlag } from "@/components/intelligence/CountryFlag";
 import { CompetitorScanner, MarkAlertsSeen } from "@/components/intelligence/CompetitorControls";
@@ -39,18 +40,20 @@ export default async function CompetitorsPage() {
   const unseen = alerts.filter((a) => !a.seen).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
-      <BackButton href="/intelligence" label="Store Checker" />
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">Competitor watch</p>
-          <h1 className="mt-1 text-2xl font-bold text-text md:text-3xl">What your competitors are doing</h1>
-          <p className="mt-1 max-w-2xl text-sm text-text-muted">
-            Competitors you watch are re-read once a day while this page is open (or when you click Scan). You get an alert when they start or stop advertising a store — and a warning when several stop the same store together.
-          </p>
-        </div>
-        <CompetitorScanner ids={ids} auto={stale} />
-      </header>
+    <IntelFrame
+      active="competitors"
+      eyebrow="Competitor watch"
+      title="What your competitors are doing"
+      description="Watched competitors are re-read once a day while this page is open (or when you scan). You get an alert when they start or stop a store — and a warning when several stop the same store together."
+      actions={
+        <>
+          <Link href="/intelligence/advertisers" className="inline-flex h-9 items-center rounded-[10px] border border-border bg-white px-3 text-sm font-semibold text-text hover:bg-surface">
+            Find an advertiser
+          </Link>
+          <CompetitorScanner ids={ids} auto={stale} />
+        </>
+      }
+    >
 
       <Card>
         <SectionHeader
@@ -91,9 +94,7 @@ export default async function CompetitorsPage() {
                         View ad ↗
                       </a>
                     ) : null}
-                    <a href={`/intelligence?check=${encodeURIComponent(a.brand)}`} className="font-semibold text-brand-primary hover:underline">
-                      Check store →
-                    </a>
+                    <StartCheckButton query={a.brand} label="Check store →" className="font-semibold text-brand-primary hover:underline disabled:opacity-60" />
                     <span>{timeAgo(new Date(a.createdAt).toISOString())}</span>
                   </span>
                 </li>
@@ -144,6 +145,6 @@ export default async function CompetitorsPage() {
           </ul>
         )}
       </Card>
-    </div>
+    </IntelFrame>
   );
 }

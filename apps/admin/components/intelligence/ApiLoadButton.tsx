@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/client";
+import { buttonStyles } from "@/components/ui";
 
 /**
  * POSTs to an API route that loads data and saves it, then refreshes the page.
@@ -54,8 +55,8 @@ export function ApiLoadButton({
     variant === "link"
       ? "inline-flex items-center gap-1.5 font-semibold text-brand-primary hover:underline disabled:opacity-60"
       : variant === "secondary"
-        ? "inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-white px-3 text-sm font-semibold text-text hover:bg-surface disabled:opacity-60"
-        : "inline-flex h-10 items-center gap-2 rounded-[10px] bg-brand-primary px-4 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60";
+        ? buttonStyles.secondary
+        : buttonStyles.primary;
 
   return (
     <span className="inline-flex flex-col items-start gap-2" data-print-hide>

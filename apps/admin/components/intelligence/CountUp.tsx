@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 /** Counts up from 0 to `value` once when first shown (instant for reduced motion). */
 export function CountUp({ value, duration = 900, delay = 0 }: { value: number; duration?: number; delay?: number }) {
   const [shown, setShown] = useState(0);
-  const done = useRef(false);
-
   useEffect(() => {
-    if (done.current) return;
-    done.current = true;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || value <= 0) {
       const t = setTimeout(() => setShown(value), 0);
       return () => clearTimeout(t);

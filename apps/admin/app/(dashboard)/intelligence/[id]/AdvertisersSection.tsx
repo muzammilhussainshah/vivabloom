@@ -62,7 +62,7 @@ export function AdvertisersSection({ check }: { check: StoreCheckView }) {
               </thead>
               <tbody className="divide-y divide-border">
                 {d.advertisers.map((a) => (
-                  <Row key={a.id} a={a} role={advertiserRole(a, d.advertisers)} />
+                  <Row key={a.id} a={a} role={advertiserRole(a, d.advertisers)} fromId={check.id} />
                 ))}
               </tbody>
             </table>
@@ -104,12 +104,12 @@ function Verdict({ affiliates, active }: { affiliates: StoreAdvertiser[]; active
   );
 }
 
-function Row({ a, role }: { a: StoreAdvertiser; role: ReturnType<typeof advertiserRole> }) {
+function Row({ a, role, fromId }: { a: StoreAdvertiser; role: ReturnType<typeof advertiserRole>; fromId: string }) {
   const sample = a.samples.find((s) => s.imageUrl) ?? a.samples[0];
   return (
     <tr className="align-top transition-colors hover:bg-surface/50">
       <td className="px-5 py-3.5 md:px-6">
-        <a href={`/intelligence/advertisers/${a.id}`} className="font-semibold text-text hover:text-brand-primary hover:underline">
+        <a href={`/intelligence/advertisers/${a.id}?from=${encodeURIComponent(`/intelligence/${fromId}`)}`} className="font-semibold text-text hover:text-brand-primary hover:underline">
           {a.name}
         </a>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
@@ -153,7 +153,7 @@ function Row({ a, role }: { a: StoreAdvertiser; role: ReturnType<typeof advertis
         ) : null}
       </td>
       <td className="px-5 py-3.5 text-right md:px-6">
-        <a href={`/intelligence/advertisers/${a.id}`} className="whitespace-nowrap text-sm font-semibold text-brand-primary hover:underline">
+        <a href={`/intelligence/advertisers/${a.id}?from=${encodeURIComponent(`/intelligence/${fromId}`)}`} className="whitespace-nowrap text-sm font-semibold text-brand-primary hover:underline">
           Profile →
         </a>
       </td>
@@ -166,6 +166,7 @@ function Footer({ check }: { check: StoreCheckView }) {
   return (
     <div className="flex flex-col gap-3 border-t border-border bg-surface/60 px-5 py-3 text-xs text-text-muted sm:flex-row sm:items-center sm:justify-between md:px-6">
       <form action="/intelligence/advertisers" className="flex items-center gap-2" data-print-hide>
+        <input type="hidden" name="from" value={`/intelligence/${check.id}`} />
         <label htmlFor="adv-lookup" className="shrink-0">
           Look up an advertiser or site:
         </label>

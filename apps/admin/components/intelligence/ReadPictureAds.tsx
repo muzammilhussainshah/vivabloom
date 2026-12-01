@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/client";
 import { refreshUsage } from "@/components/UsageDock";
+import { buttonStyles } from "@/components/ui";
 
 /**
  * "Read picture ads with AI": for each advertiser account, calls the vision
@@ -58,11 +59,11 @@ export function ReadPictureAds({ accounts }: { accounts: { id: string; unread: n
           type="button"
           onClick={() => void run()}
           disabled={busy}
-          className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-brand-primary px-3.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-70"
+          className={`${buttonStyles.primary} shrink-0 whitespace-nowrap`}
           title="Reads the picture-only ads with AI (Groq vision, about 200 tokens per ad)"
         >
           {busy ? <Spinner className="h-4 w-4" /> : <span aria-hidden>✦</span>}
-          {busy ? `Reading picture ads… ${left} left` : `Read ${total} picture ad${total === 1 ? "" : "s"} with AI`}
+          {busy ? `Reading… ${left} left` : `Read ${total} picture ad${total === 1 ? "" : "s"}`}
         </button>
       ) : null}
       {note ? <span className={`text-xs ${note.ok ? "text-emerald-700" : "text-red-700"}`}>{note.text}</span> : null}

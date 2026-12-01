@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/client";
 import { refreshUsage } from "@/components/UsageDock";
+import { buttonStyles } from "@/components/ui";
 
-const secondary = "inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-white px-3 text-sm font-semibold text-text hover:bg-surface disabled:opacity-60";
-const primary = "inline-flex h-9 items-center gap-2 rounded-[10px] bg-brand-primary px-3.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60";
+const secondary = buttonStyles.secondary;
+const primary = buttonStyles.primary;
 
 /** ★ Watch / Watching — adds the advertiser account(s) to the competitor watchlist. */
 export function WatchButton({ ids, watching }: { ids: string[]; watching: boolean }) {
@@ -24,7 +25,7 @@ export function WatchButton({ ids, watching }: { ids: string[]; watching: boolea
     setBusy(false);
   }
   return (
-    <button type="button" onClick={() => void toggle()} disabled={busy} className={on ? `${secondary} border-amber-300 bg-amber-50 text-amber-900` : secondary} data-print-hide title={on ? "Stop watching this competitor" : "Watch: get alerts when they start or stop a store"}>
+    <button type="button" onClick={() => void toggle()} disabled={busy} className={on ? `${secondary} !border-amber-300 !bg-amber-50 !text-amber-900` : secondary} data-print-hide title={on ? "Stop watching this competitor" : "Watch: get alerts when they start or stop a store"}>
       <span aria-hidden>{on ? "★" : "☆"}</span>
       {on ? "Watching" : "Watch competitor"}
     </button>

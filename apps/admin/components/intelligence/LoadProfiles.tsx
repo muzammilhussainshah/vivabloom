@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Spinner } from "@/components/ui/client";
+import { buttonStyles } from "@/components/ui";
 
 /**
  * Loads several advertiser profiles one after another (each ~10 s), then
@@ -34,7 +35,7 @@ export function LoadProfiles({ ids, button }: { ids: string[]; button?: string }
 
   if (button && !running) {
     return (
-      <button type="button" onClick={() => setRunning(true)} className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-border bg-white px-3 text-sm font-semibold text-text hover:bg-surface" data-print-hide>
+      <button type="button" onClick={() => setRunning(true)} className={buttonStyles.secondary} data-print-hide>
         {button}
       </button>
     );

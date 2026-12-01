@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdvertiserProfile, CompetitorWatch, connectToDatabase, StoreCheck } from "@monocoupon/db";
-import { BackButton, buttonStyles } from "@/components/ui";
+import { buttonStyles } from "@/components/ui";
+import { IntelFrame } from "@/components/intelligence/IntelFrame";
 import { ApiLoadButton } from "@/components/intelligence/ApiLoadButton";
 import { AdvertiserBrands, unreadPictures } from "@/components/intelligence/AdvertiserBrands";
 import { AdvertiserHistory } from "@/components/intelligence/AdvertiserHistory";
@@ -27,8 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ advertise
   return { title: `${p?.name ?? "Advertiser"} · Store Checker` };
 }
 
-export default async function AdvertiserPage({ params }: { params: Promise<{ advertiserId: string }> }) {
+export default async function AdvertiserPage({ params, searchParams }: { params: Promise<{ advertiserId: string }>; searchParams: Promise<{ from?: string }> }) {
   const { advertiserId } = await params;
+  const back = await backLink((await searchParams).from);
   if (!/^AR\d{8,30}$/.test(advertiserId)) notFound();
   const saved = await load(advertiserId);
   // Profiles saved before store names were read from headlines are reloaded once.
@@ -46,14 +48,37 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
   const active = p?.lastShown ? Date.parse(p.checkedAt) - Date.parse(p.lastShown) < 3 * 86_400_000 : false;
 
   return (
-    <div data-print-report className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 md:px-8 md:py-10">
-      <div data-print-hide>
-        <BackButton href="/intelligence" label="Store Checker" />
-      </div>
-      <p data-print-only className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">
-        Google Ads advertiser report · {p ? shortDay(p.checkedAt.slice(0, 10)) : ""}
-      </p>
-
+    <IntelFrame
+      active={null}
+      back={back}
+      eyebrow="Google Ads advertiser"
+      title={p?.name ?? "Loading advertiser…"}
+      description={
+        p ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <CountryFlag code={p.country} />
+            <span aria-hidden>·</span>
+            {active ? <Pill tone="good">Advertising now</Pill> : <Pill tone="muted">Not seen in the last 3 days</Pill>}
+            <span aria-hidden>·</span>
+            <a href={`https://adstransparency.google.com/advertiser/${advertiserId}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-primary hover:underline">
+              Open on Google ↗
+            </a>
+          </span>
+        ) : undefined
+      }
+      actions={
+        p ? (
+          <>
+            <WatchButton ids={[advertiserId]} watching={watching} />
+            <a href={`/intelligence/advertisers/report?ids=${advertiserId}`} className={buttonStyles.secondary} title="Opens a print-ready report — choose “Save as PDF”">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 15.5h12" /></svg>
+              Download PDF
+            </a>
+            <ApiLoadButton endpoint={endpoint} label="↻ Refresh" busyLabel="Refreshing…" variant="secondary" />
+          </>
+        ) : undefined
+      }
+    >
       {!p ? (
         <Card>
           <div className="flex flex-col items-start gap-3 px-6 py-10">
@@ -63,29 +88,6 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
         </Card>
       ) : (
         <>
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-primary">Google Ads advertiser</p>
-              <h1 className="mt-1 text-2xl font-bold text-text md:text-3xl">{p.name}</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-text-muted">
-                <CountryFlag code={p.country} />
-                <span aria-hidden>·</span>
-                {active ? <Pill tone="good">Advertising now</Pill> : <Pill tone="muted">Not seen in the last 3 days</Pill>}
-                <span aria-hidden>·</span>
-                <a href={`https://adstransparency.google.com/advertiser/${advertiserId}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-primary hover:underline">
-                  Open on Google ↗
-                </a>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2" data-print-hide>
-              <WatchButton ids={[advertiserId]} watching={watching} />
-              <a href={`/intelligence/advertisers/report?ids=${advertiserId}`} className={buttonStyles.secondary} title="Opens a print-ready report — choose “Save as PDF”">
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M10 3.5v9M6.5 9 10 12.5 13.5 9M4 15.5h12" /></svg>
-                Download PDF
-              </a>
-              <ApiLoadButton endpoint={endpoint} label="↻ Refresh" busyLabel="Refreshing…" variant="secondary" />
-            </div>
-          </header>
 
           <dl className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
             {(
@@ -210,6 +212,15 @@ export default async function AdvertiserPage({ params }: { params: Promise<{ adv
           <p className="text-xs text-text-muted">Google Ads Transparency Center · updated {timeAgo(p.checkedAt)}. Websites come from their latest text ads only, so very old campaigns may be missing.</p>
         </>
       )}
-    </div>
+    </IntelFrame>
   );
+}
+
+/** "← Back to <store> report" when the admin came from a Store Check report (internal paths only). */
+async function backLink(from: string | undefined): Promise<{ href: string; label: string } | undefined> {
+  const m = from ? /^\/intelligence\/([a-f0-9]{24})$/i.exec(from) : null;
+  if (!m) return undefined;
+  await connectToDatabase();
+  const c = (await StoreCheck.findById(m[1], "name domain").lean()) as { name?: string | null; domain?: string } | null;
+  return c ? { href: from!, label: `Back to ${c.name ?? c.domain} report` } : undefined;
 }
